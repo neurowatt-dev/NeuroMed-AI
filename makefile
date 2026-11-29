@@ -1,10 +1,11 @@
 .PHONY: help build app dev stop update test
 
-VERSION := v1.5.0
+VERSION := v1.5.1
 
 help:
 	@echo "How to use:"
 	@echo "  make build              Build binary and install to /usr/local/bin/agen"
+	@echo "  make build ENABLE_LAN=1 Same, with LAN access compiled in (off by default, unauthenticated API on the LAN)"
 	@echo "  make app                Attach TUI; spawn server daemon (HTTP + Discord + Telegram) if not running"
 	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild"
 	@echo "  make stop               Stop the running server daemon"
@@ -13,7 +14,7 @@ help:
 
 build:
 	@git fetch --tags --force 2>/dev/null || true
-	@go build -tags "fts5" -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=$(VERSION)" -o agen ./cmd/app/ && sudo mkdir -p /usr/local/bin && sudo mv agen /usr/local/bin/agen
+	@go build -tags "fts5$(if $(ENABLE_LAN), lan)" -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=$(VERSION)" -o agen ./cmd/app/ && sudo mkdir -p /usr/local/bin && sudo mv agen /usr/local/bin/agen
 	@rm -rf "$$HOME/.config/agenvoy/skills/.system" "$$HOME/.config/agenvoy/vendor"
 	@mkdir -p "$$HOME/.config/agenvoy/skills/.system"
 	@[ -d extensions/skills ] && cp -R extensions/skills/. "$$HOME/.config/agenvoy/skills/.system/" || true

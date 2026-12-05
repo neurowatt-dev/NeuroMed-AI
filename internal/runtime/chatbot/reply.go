@@ -8,10 +8,11 @@ import (
 	"os"
 	"strings"
 
+	"github.com/pardnchiu/go-pkg/utils/msg"
+
 	"github.com/pardnchiu/agenvoy/internal/agents/exec"
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/utils"
-	utilsmsg "github.com/pardnchiu/agenvoy/internal/utils/msg"
 )
 
 type Reply struct {
@@ -30,7 +31,7 @@ func (r Reply) Run(ctx context.Context, data exec.ExecuteMeta) error {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			r.Finish()
-			return utilsmsg.Wrap(utilsmsg.Internal, "os.UserHomeDir", "", err)
+			return msg.Wrap(msg.Internal, "os: UserHomeDir", "", err)
 		}
 		data.WorkDir = home
 	}
@@ -81,9 +82,9 @@ func (r Reply) deliver(events <-chan agentstypes.Event, wait func() error) error
 	text = strings.TrimSpace(text)
 	if text == "" {
 		if execErr == nil {
-			return utilsmsg.New(utilsmsg.Upstream, "reply", "empty")
+			return msg.New(msg.Upstream, "reply", "empty")
 		}
-		return utilsmsg.Trace("exec", "", execErr)
+		return msg.Trace("exec", "", execErr)
 	}
 
 	text, paths := utils.ExtractFileMarkers(text)

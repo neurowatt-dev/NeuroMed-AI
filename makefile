@@ -1,6 +1,6 @@
 .PHONY: help build app dev stop update test
 
-VERSION := v1.6.1
+VERSION := v1.6.4
 
 help:
 	@echo "How to use:"
@@ -18,7 +18,6 @@ build:
 	@rm -rf "$$HOME/.config/agenvoy/skills/.system" "$$HOME/.config/agenvoy/vendor"
 	@mkdir -p "$$HOME/.config/agenvoy/skills/.system"
 	@[ -d extensions/skills ] && cp -R extensions/skills/. "$$HOME/.config/agenvoy/skills/.system/" || true
-	@rm -rf "$$HOME/.config/agenvoy/hooks/demo" && mkdir -p "$$HOME/.config/agenvoy/hooks/demo" && cp -R configs/hooks/demo/. "$$HOME/.config/agenvoy/hooks/demo/"
 	@find "$$HOME/.config/agenvoy/skills/.system" -name __pycache__ -prune -exec rm -rf {} + 2>/dev/null || true
 
 app:

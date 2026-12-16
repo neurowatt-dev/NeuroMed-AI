@@ -1,6 +1,6 @@
 .PHONY: help build app dev stop update test
 
-VERSION := v1.6.10
+VERSION := v1.6.11
 
 help:
 	@echo "How to use:"
@@ -14,7 +14,8 @@ help:
 
 build:
 	@git fetch --tags --force 2>/dev/null || true
-	@go build -tags "fts5$(if $(ENABLE_LAN), lan)" -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=$(VERSION)" -o agen ./cmd/app/ && sudo mkdir -p /usr/local/bin && sudo mv agen /usr/local/bin/agen
+	@secret=$${MCP_GITHUB_CLIENT_SECRET:-$$([ -f .env ] && sed -n 's/^MCP_GITHUB_CLIENT_SECRET=//p' .env | tail -1)}; \
+	go build -tags "fts5$(if $(ENABLE_LAN), lan)" -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=$(VERSION) -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=$$secret" -o agen ./cmd/app/ && sudo mkdir -p /usr/local/bin && sudo mv agen /usr/local/bin/agen
 	@rm -rf "$$HOME/.config/agenvoy/skills/.system" "$$HOME/.config/agenvoy/vendor"
 	@mkdir -p "$$HOME/.config/agenvoy/skills/.system"
 	@[ -d extensions/skills ] && cp -R extensions/skills/. "$$HOME/.config/agenvoy/skills/.system/" || true

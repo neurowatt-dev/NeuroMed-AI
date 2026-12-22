@@ -1,6 +1,6 @@
 .PHONY: help build app dev stop update test
 
-VERSION := v1.6.16
+VERSION := v1.6.17
 
 help:
 	@echo "How to use:"

@@ -91,6 +91,10 @@ func originFor(ctx context.Context, sessionID string) string {
 	return runtime.OriginOf(sessionID)
 }
 
+func windowClosed(ctx context.Context) bool {
+	return agenttypes.OriginFrom(ctx) == foregroundOrigin && !runtime.HasListener(ctx, foregroundOrigin)
+}
+
 func deliverFor(ctx context.Context, sessionID string) string {
 	if id := agenttypes.DeliverToFrom(ctx); id != "" {
 		return id
@@ -588,6 +592,18 @@ func toolCall(ctx context.Context, exec *tooltypes.Executor, hooks map[string]ag
 					proceed = false
 					reason = "this auto-mode run cannot approve this call; rerun with " + strings.Join(missing, " and ")
 				}
+			} else if windowClosed(ctx) {
+				events <- agenttypes.Event{
+					Type:     agenttypes.EventToolSkipped,
+					ToolName: toolName,
+					ToolArgs: toolArg,
+					ToolID:   toolID,
+					Text:     "the window that started this task is closed; task kept as pending",
+				}
+				if exec.CancelExecution != nil {
+					exec.CancelExecution()
+				}
+				return sessionData, alreadyCall, msg.New(msg.Unavailable, "tool confirmation", "the window that started this task is closed; resume from pending to continue")
 			} else if runtime.HasListener(ctx, origin) {
 				askCtx, cancelAsk := context.WithCancel(ctx)
 				if agenttypes.OriginFrom(ctx) != foregroundOrigin {

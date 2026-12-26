@@ -84,7 +84,8 @@ func toWire(ev agenttypes.Event) wireEvent {
 	return wire
 }
 
-func toTagged(sessionID string, ev agenttypes.Event) taggedEvent {
+func toTagged(sessionID string, ev agenttypes.Event, local bool) taggedEvent {
+	ev.PasswordCached = ev.PasswordCached && local
 	wire := toWire(ev)
 	return taggedEvent{
 		Session:         sessionID,
@@ -125,7 +126,8 @@ func StreamMultiLog() gin.HandlerFunc {
 			}
 		}
 
-		withDaemon := internalutils.IsLoopback(c.Request.RemoteAddr) && c.DefaultQuery("daemon", "1") != "0"
+		local := internalutils.IsLoopback(c.Request.RemoteAddr)
+		withDaemon := local && c.DefaultQuery("daemon", "1") != "0"
 		if len(sids) == 0 && !withDaemon {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "sessions is required when daemon=0 or the caller is remote"})
 			return
@@ -156,7 +158,7 @@ func StreamMultiLog() gin.HandlerFunc {
 				if skipEvent(ev) {
 					continue
 				}
-				te := toTagged(sid, ev)
+				te := toTagged(sid, ev, local)
 				if raw, err := json.Marshal(te); err == nil {
 					fmt.Fprintf(c.Writer, "data: %s\n\n", raw)
 				}
@@ -166,7 +168,7 @@ func StreamMultiLog() gin.HandlerFunc {
 
 		for _, sid := range sids {
 			for _, ev := range OutstandingConfirms(sid) {
-				if raw, err := json.Marshal(toTagged(sid, ev)); err == nil {
+				if raw, err := json.Marshal(toTagged(sid, ev, local)); err == nil {
 					fmt.Fprintf(c.Writer, "data: %s\n\n", raw)
 				}
 			}
@@ -190,7 +192,7 @@ func StreamMultiLog() gin.HandlerFunc {
 					if skipEvent(ev) {
 						continue
 					}
-					te := toTagged(id, ev)
+					te := toTagged(id, ev, local)
 					select {
 					case merged <- te:
 						continue

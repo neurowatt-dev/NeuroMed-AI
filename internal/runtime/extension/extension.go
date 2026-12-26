@@ -32,3 +32,7 @@ func Set(name string, enable bool) error {
 	}
 	return msg.New(msg.Invalid, "extension", "unknown %q", name)
 }
+
+func NeedsPassword(name string) bool {
+	return name == GHIDRA && !ghidra.Status().Busy && ghidra.NeedsPassword()
+}

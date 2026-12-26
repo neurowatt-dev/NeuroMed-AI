@@ -4,7 +4,6 @@ package ghidra
 import (
 	"context"
 	"errors"
-	"io"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -26,7 +25,7 @@ import (
 
 const (
 	TOOL_NAME       = "ghidra_analyze"
-	INSTALL_TIMEOUT = 30 * time.Minute
+	INSTALL_TIMEOUT = 60 * time.Minute
 )
 
 var (
@@ -141,20 +140,28 @@ func removeTool() error {
 	return nil
 }
 
-func installGhidra(ctx context.Context) error {
+func prepareScript() (string, func(), error) {
 	if _, err := exec.LookPath("python3"); err != nil {
-		return msg.New(msg.NotFound, "python3", "required by script_%s; install Python 3, then enable App decompiler again", TOOL_NAME)
+		return "", nil, msg.New(msg.NotFound, "python3", "required by script_%s; install Python 3, then enable App decompiler again", TOOL_NAME)
 	}
 	tmp, err := os.MkdirTemp("", "agenvoy-ghidra-*")
 	if err != nil {
-		return msg.Wrap(msg.Internal, "os: MkdirTemp", "", err)
+		return "", nil, msg.Wrap(msg.Internal, "os: MkdirTemp", "", err)
 	}
-	defer os.RemoveAll(tmp)
+	cleanup := func() { os.RemoveAll(tmp) }
 	if err := writeTool(tmp); err != nil {
+		cleanup()
+		return "", nil, err
+	}
+	return filepath.Join(tmp, "script.py"), cleanup, nil
+}
+
+func installGhidra(ctx context.Context) error {
+	script, cleanup, err := prepareScript()
+	if err != nil {
 		return err
 	}
-
-	script := filepath.Join(tmp, "script.py")
+	defer cleanup()
 	if check(ctx, script) == nil {
 		return nil
 	}
@@ -169,22 +176,15 @@ func installGhidra(ctx context.Context) error {
 }
 
 func installBrew(ctx context.Context) error {
-	brew := brewPath()
-	if brew == "" {
-		return msg.New(msg.NotFound, "brew", "needed to install Ghidra; install Homebrew (https://brew.sh), then enable App decompiler again")
+	if brewPath() == "" {
+		if err := installHomebrew(ctx); err != nil {
+			return err
+		}
 	}
-	cmd := exec.CommandContext(ctx, brew, "install", "--formula", "ghidra")
-	cmd.Env = append(os.Environ(), "NONINTERACTIVE=1", "HOMEBREW_NO_INSTALL_CLEANUP=1", "HOMEBREW_NO_ENV_HINTS=1")
-	cmd.WaitDelay = 5 * time.Second
-	var out strings.Builder
-	output := io.MultiWriter(&out, install.LineWriter(reportBrew))
-	cmd.Stdout, cmd.Stderr = output, output
 	progress.SetStep(install.STEP_INSTALL, "")
 	progress.Add("$ brew install --formula ghidra")
-	if err := cmd.Run(); err != nil {
-		return msg.New(msg.Upstream, "brew install ghidra", "%v: %s", err, tail(out.String()))
-	}
-	return nil
+	env := []string{"NONINTERACTIVE=1", "HOMEBREW_NO_INSTALL_CLEANUP=1", "HOMEBREW_NO_ENV_HINTS=1"}
+	return run(ctx, "brew install ghidra", env, reportBrew, brewPath(), "install", "--formula", "ghidra")
 }
 
 func reportBrew(line string) {

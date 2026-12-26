@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> v1.6.4 から WebUI と TUI は LLM の支援を受けて生成する方式に切り替え、開発時間をすべて harness のコアの最適化に充てます。
+> WebUI（v1.5.0 から）と TUI（v1.6.4 から）は AI と協働で開発し、開発時間を harness のコアの最適化に充てています。v1.7.0 からは開発プロセス全体に AI との協働を取り入れました。[開発自動化の導入状況](#開発自動化の導入状況)をご覧ください。
 
 ## ベンチマーク
 
@@ -161,7 +161,7 @@ Agenvoy は [Pardn Chiu](https://pardn.io/) が開発した台湾発の AI Agent
 - **エージェント間で一つのツールライブラリを共有** — Agenvoy、Claude Code、Codex などのエージェントが、作り直すことなく同じサンドボックス化されたツールを使います。
 - **自動化を動かし続ける** — 一文でスケジュールを作成でき、定期的な作業はあなたの環境で実行されて結果が送信されます。
 - **すべてのステップを可視化・制御可能に** — コマンド出力は TUI と Web ダッシュボードにストリーミングされ、機密パスや制限された操作には引き続き確認が必要です。
-- **モデルと外部サービスを自由に接続** — タスクごとにモデルをルーティングし、画像生成、STT、TTS、stdio/HTTP MCP サーバー、OAuth、1 ステップで追加できる 12 のコネクタ（GitHub、Notion、Linear、Stripe...）、CuaDriver によるデスクトップ操作を設定できます。
+- **モデルと外部サービスを自由に接続** — タスクごとにモデルをルーティングし、画像生成、STT、TTS、stdio/HTTP MCP サーバー、OAuth、1 ステップで追加できる 12 のコネクタ（GitHub、Notion、Linear、Stripe...）、CuaDriver によるデスクトップ操作、Ghidra によるバイナリの逆コンパイルを設定できます。
 - **どこからでもプライベートにアクセス** — ローカルの daemon が Telegram と Discord へ外向きに接続するため、ホストを公開したりインバウンドポートを開いたりする必要はありません。
 
 ### キーとデータを自分のマシンに
@@ -172,7 +172,7 @@ Meta Muse、OpenAI dots、Grok Bot は、いずれもベンダーが運用する
 | :-- | :-- |
 | **データは自分のディスクに** | セッション、記憶、スケジュールは `~/.config/agenvoy` 配下の SQLite に保存。Agenvoy アカウントもホスト型のコピーもなし |
 | **認証情報はキーチェーンに** | API キーと OAuth トークンは OS のキーチェーンに保管され、ローカルの daemon だけが使用。ツール出力内のシークレットはモデルやログに渡る前にマスク |
-| **デフォルトでサンドボックス化** | コマンドは macOS では `sandbox-exec`、Linux では `bwrap` の下で実行され、その呼び出しで承認しない限りネットワークはオフ。`/config` → Command network で完全にブロックすることも可能。管理用エンドポイントは localhost にのみ応答。LAN アクセスは `make app ENABLE_LAN=1` でビルドしたバイナリにのみ存在し、`/config` で有効にするまでオフのまま |
+| **デフォルトでサンドボックス化** | コマンドは macOS では `sandbox-exec`、Linux では `bwrap` の下で実行され、その呼び出しで承認しない限りネットワークはオフ。`/config` → Command network で完全にブロックすることも可能。管理用エンドポイントは localhost にのみ応答。LAN アクセスは `make app ENABLE_LAN=1` でビルドしたバイナリにのみ存在し、`/config` で有効にするまでオフのまま。接続元を IP 許可リストで制限することも可能 |
 | **モデルは自由に選択** | 信頼できるプロバイダーを使うか、Agenvoy を Ollama や LM Studio に向ければプロンプトがマシンの外に出ることはない |
 
 ## できること
@@ -322,7 +322,7 @@ OpenClaw、Hermes Agent、DeepSeek Harness、pi は TypeScript または Python 
 | シークレットのマスク | ツール出力内のキーとトークンを、モデルやログに渡る前にマスク |
 | 文字起こし & 画像 | 音声と動画をテキストに変換。設定したプロバイダーで画像を生成 |
 
-**41 個の内蔵ツール**: 関連する操作は一つの名前と `mode` 引数の背後にまとめられ、毎回の実行に同梱されるスキーマは 7 つだけです。残りは必要に応じて取得されるため、プロンプトキャッシュはセッション全体を通じて維持されます。[Built-in Tools](https://agenvoy.com/built-in-tools-overview) をご覧ください。
+**41 個の内蔵ツール**: 関連する操作は一つの名前と `mode` 引数の背後にまとめられ、毎回の実行に同梱されるスキーマは 8 つだけです。残りは必要に応じて取得されるため、プロンプトキャッシュはセッション全体を通じて維持されます。[Built-in Tools](https://agenvoy.com/built-in-tools-overview) をご覧ください。
 
 ## どこからでもエージェントと話す
 
@@ -381,6 +381,17 @@ Agenvoy は以下の設計方針をすでに実装しており、その後ほか
 | 2026-06-03 [ask_user interruption async resume](https://github.com/agenvoy/Agenvoy/commit/137b322243)<br>2026-06-04 [preserve in-progress action memory across interruptions](https://github.com/agenvoy/Agenvoy/commit/a6b5e98f39)<br>2026-06-29 [pending task resume](https://github.com/agenvoy/Agenvoy/commit/757493e53b)<br>2026-07-03 [write_todo checklist flow](https://github.com/agenvoy/Agenvoy/commit/3b7c69cd05) | 長時間タスクをチェックポイントから再開 | 2026-08-04 [pi harness v2 in-memory storage](https://github.com/earendil-works/pi/commit/1d0c974713)<br>2026-08-05 [pi indexed harness recovery queries](https://github.com/earendil-works/pi/commit/591f22a618)<br>2026-08-05 [pi validate harness recovery record logs](https://github.com/earendil-works/pi/commit/a5953d2e15)<br>2026-08-05 [pi harness v2 jsonl backend](https://github.com/earendil-works/pi/commit/651d5d6a53)<br>2026-08-06 [pi atomic writes + torn-tail truncation](https://github.com/earendil-works/pi/commit/a838c069e6)<br>2026-08-14 [pi AgentHarness R3 generation recovery](https://github.com/earendil-works/pi/commit/a606448360)<br>2026-08-14 [pi AgentHarness R4 tool execution](https://github.com/earendil-works/pi/commit/d411d7b05e) |
 
 </details>
+
+## 開発自動化の導入状況
+
+すべての変更は「生成 → 検証 → 修正 → 再検証」を経て、最後にシニア開発者が採用するかどうかを判断します。
+
+| バージョン | 範囲 | 状態 |
+| :-- | :-- | :-- |
+| v1.5.0 | WebUI を AI と協働で開発 | 導入済み |
+| v1.6.4 | TUI を AI と協働で開発 | 導入済み |
+| v1.7.0 | AgenvoyGuard フレームワークにより開発プロセス全体へ拡大。最初の適用対象は Ghidra 拡張機能と読み取り専用コマンドの許可リスト | 導入済み |
+| 今後のリリース | このフレームワークを標準で取り入れ、ユーザー自身のプロジェクト開発を支援する Coding Mode | 計画中 |
 
 ## ライセンス
 

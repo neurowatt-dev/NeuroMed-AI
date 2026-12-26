@@ -113,3 +113,87 @@ async function openExtensionPopup(name) {
   clearTimeout(extensionTimers[name]);
   await pollExtension(name);
 }
+
+async function enableExtension(name, password) {
+  try {
+    const response = await fetch(`${API}${EXTENSIONS[name].path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enable: true, password: password }),
+    });
+    if (response.ok) {
+      $("#extension-password-popup")?.remove();
+      openExtensionPopup(name);
+      return;
+    }
+    const detail = await response.json().catch(() => ({}));
+    if (detail.need_password) {
+      openExtensionPassword(name, password ? detail.error : "");
+      return;
+    }
+    alert(detail.error || `HTTP ${response.status}`);
+  } catch (err) {
+    console.error("enableExtension", name, err);
+    alert(err.message || i18n("text_failed"));
+  }
+}
+
+function openExtensionPassword(name, error) {
+  $("#extension-password-popup")?.remove();
+
+  const field = _("input", {
+    type: "password",
+    autocomplete: "off",
+    "data-1p-ignore": "true",
+    "data-lpignore": "true",
+    placeholder: i18n("label_password"),
+  });
+  const status = _("p.status.error", error);
+  status.hidden = !error;
+  const cancel = _("button", { type: "button" }, i18n("text_cancel"));
+  const enable = _("button.submit", { type: "button" }, i18n("text_enable"));
+  const root = _("div.popup", [
+    _("div.panel", [
+      _("strong", i18n(EXTENSIONS[name].title)),
+      _("p", i18n("hint_homebrew_password")),
+      field,
+      status,
+      _("footer", [cancel, enable]),
+    ]),
+  ]);
+  root.id = "extension-password-popup";
+
+  const close = () => {
+    root.remove();
+    syncSystemSelects();
+  };
+  const submit = async () => {
+    if (enable.disabled) {
+      return;
+    }
+    if (field.value === "") {
+      status.textContent = i18n("label_password_empty");
+      status.hidden = false;
+      field.focus();
+      return;
+    }
+    enable.disabled = true;
+    await enableExtension(name, field.value);
+    enable.disabled = false;
+    refreshSystem();
+  };
+  cancel.addEventListener("click", close);
+  enable.addEventListener("click", submit);
+  field.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  });
+  root.addEventListener("click", (e) => {
+    if (e.target === root) close();
+  });
+
+  document.body.appendChild(root);
+  field.focus();
+}

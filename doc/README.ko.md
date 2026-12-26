@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> v1.6.4부터 WebUI와 TUI를 LLM의 도움으로 생성하는 방식으로 전환하고, 개발 시간은 모두 harness 코어 최적화에 투입합니다.
+> WebUI(v1.5.0부터)와 TUI(v1.6.4부터)는 AI와 협업해 개발하며, 개발 시간은 harness 코어 최적화에 집중합니다. v1.7.0부터는 전체 개발 과정에 AI 협업을 도입했습니다. [개발 자동화 도입 현황](#개발-자동화-도입-현황)을 참고하세요.
 
 ## 벤치마크
 
@@ -161,7 +161,7 @@ Agenvoy는 [Pardn Chiu](https://pardn.io/)가 대만에서 개발한 AI Agent Ha
 - **하나의 도구 라이브러리를 에이전트 간에 공유** — Agenvoy, Claude Code, Codex 및 다른 에이전트가 도구를 다시 만들지 않고 같은 샌드박스 도구를 사용합니다.
 - **자동화를 계속 실행** — 한 문장으로 스케줄을 만들면, 반복 작업이 사용자 환경에서 실행되고 결과를 전송합니다.
 - **모든 단계를 보이고 제어 가능하게** — 명령 출력은 TUI와 Web 대시보드로 스트리밍되며, 민감한 경로와 제한된 작업은 여전히 확인이 필요합니다.
-- **모델과 외부 서비스를 자유롭게 연결** — 작업별로 모델을 라우팅하고 이미지 생성, STT, TTS, stdio/HTTP MCP 서버, OAuth, 한 번에 추가하는 12개 connector(GitHub, Notion, Linear, Stripe...), CuaDriver를 통한 데스크톱 제어를 구성합니다.
+- **모델과 외부 서비스를 자유롭게 연결** — 작업별로 모델을 라우팅하고 이미지 생성, STT, TTS, stdio/HTTP MCP 서버, OAuth, 한 번에 추가하는 12개 connector(GitHub, Notion, Linear, Stripe...), CuaDriver를 통한 데스크톱 제어, Ghidra를 통한 바이너리 디컴파일을 구성합니다.
 - **어디서나 프라이빗하게 접근** — 로컬 daemon이 Telegram과 Discord에 바깥 방향으로 연결하므로, 호스트를 공개하거나 인바운드 포트를 열 필요가 없습니다.
 
 ### 키와 데이터를 내 컴퓨터에 보관
@@ -172,7 +172,7 @@ Meta Muse, OpenAI dots, Grok Bot은 모두 벤더가 운영하는 클라우드 V
 | :-- | :-- |
 | **데이터는 내 디스크에** | 세션, 메모리, 스케줄은 `~/.config/agenvoy` 아래 SQLite에 저장. Agenvoy 계정 없음, 호스팅된 사본 없음 |
 | **자격 증명은 내 keychain에** | API key와 OAuth token은 OS keychain에 보관되며 로컬 daemon만 사용; 도구 출력 속 비밀 값은 모델이나 로그가 보기 전에 마스킹 |
-| **기본적으로 샌드박스** | 명령은 macOS에서는 `sandbox-exec`, Linux에서는 `bwrap` 아래에서 실행되며, 해당 호출에 대해 승인하지 않는 한 네트워크 차단, `/config` → Command network로 완전히 막을 수도 있음; 관리 엔드포인트는 localhost에만 응답; LAN access는 `make app ENABLE_LAN=1` 바이너리에만 존재하며 `/config`에서 켜기 전까지 꺼져 있음 |
+| **기본적으로 샌드박스** | 명령은 macOS에서는 `sandbox-exec`, Linux에서는 `bwrap` 아래에서 실행되며, 해당 호출에 대해 승인하지 않는 한 네트워크 차단, `/config` → Command network로 완전히 막을 수도 있음; 관리 엔드포인트는 localhost에만 응답; LAN access는 `make app ENABLE_LAN=1` 바이너리에만 존재하며 `/config`에서 켜기 전까지 꺼져 있고, IP 허용 목록으로 접속을 제한할 수도 있음 |
 | **모델은 직접 선택** | 신뢰하는 제공자를 사용하거나, Agenvoy를 Ollama 또는 LM Studio에 연결해 프롬프트가 내 컴퓨터를 떠나지 않도록 함 |
 
 ## 무엇을 할 수 있나
@@ -322,7 +322,7 @@ OpenClaw, Hermes Agent, DeepSeek Harness, pi는 TypeScript 또는 Python 프로�
 | 비밀 값 마스킹 | 도구 출력 속 키와 token을 모델이나 로그가 보기 전에 마스킹 |
 | 전사 & 이미지 | 오디오와 비디오를 텍스트로; 설정된 제공자를 통한 이미지 생성 |
 
-**41개 내장 도구**: 관련 동작은 하나의 이름과 `mode` 인자 뒤에 묶여 있고, 매 실행마다 일곱 개의 schema만 함께 전달되며 나머지는 필요할 때 가져오므로 prompt cache가 세션 전체에서 유지됩니다. [Built-in Tools](https://agenvoy.com/built-in-tools-overview)를 참고하세요.
+**41개 내장 도구**: 관련 동작은 하나의 이름과 `mode` 인자 뒤에 묶여 있고, 매 실행마다 여덟 개의 schema만 함께 전달되며 나머지는 필요할 때 가져오므로 prompt cache가 세션 전체에서 유지됩니다. [Built-in Tools](https://agenvoy.com/built-in-tools-overview)를 참고하세요.
 
 ## 어디서나 에이전트와 대화
 
@@ -381,6 +381,17 @@ Agenvoy는 아래의 설계 방향을 이미 구현했으며, 이후 다른 팀�
 | 2026-06-03 [ask_user interruption async resume](https://github.com/agenvoy/Agenvoy/commit/137b322243)<br>2026-06-04 [preserve in-progress action memory across interruptions](https://github.com/agenvoy/Agenvoy/commit/a6b5e98f39)<br>2026-06-29 [pending task resume](https://github.com/agenvoy/Agenvoy/commit/757493e53b)<br>2026-07-03 [write_todo checklist flow](https://github.com/agenvoy/Agenvoy/commit/3b7c69cd05) | 체크포인트에서 긴 작업 재개 | 2026-08-04 [pi harness v2 in-memory storage](https://github.com/earendil-works/pi/commit/1d0c974713)<br>2026-08-05 [pi indexed harness recovery queries](https://github.com/earendil-works/pi/commit/591f22a618)<br>2026-08-05 [pi validate harness recovery record logs](https://github.com/earendil-works/pi/commit/a5953d2e15)<br>2026-08-05 [pi harness v2 jsonl backend](https://github.com/earendil-works/pi/commit/651d5d6a53)<br>2026-08-06 [pi atomic writes + torn-tail truncation](https://github.com/earendil-works/pi/commit/a838c069e6)<br>2026-08-14 [pi AgentHarness R3 generation recovery](https://github.com/earendil-works/pi/commit/a606448360)<br>2026-08-14 [pi AgentHarness R4 tool execution](https://github.com/earendil-works/pi/commit/d411d7b05e) |
 
 </details>
+
+## 개발 자동화 도입 현황
+
+모든 변경은 "생성 → 검증 → 수정 → 재검증"을 거치며, 마지막에 시니어 개발자가 채택 여부를 결정합니다.
+
+| 버전 | 범위 | 상태 |
+| :-- | :-- | :-- |
+| v1.5.0 | WebUI를 AI와 협업해 개발 | 도입 완료 |
+| v1.6.4 | TUI를 AI와 협업해 개발 | 도입 완료 |
+| v1.7.0 | AgenvoyGuard 프레임워크로 전체 개발 과정에 도입, Ghidra 확장과 읽기 전용 명령 허용 목록에 먼저 적용 | 도입 완료 |
+| 향후 릴리스 | 이 프레임워크를 기본으로 적용해 사용자의 프로젝트 개발을 돕는 Coding Mode | 계획 중 |
 
 ## 라이선스
 

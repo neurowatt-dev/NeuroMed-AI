@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> 自 v1.6.4 起，WebUI 與 TUI 改為以 LLM 輔助生成，時間會全部投入到 harness 核心優化。
+> WebUI（自 v1.5.0）與 TUI（自 v1.6.4）以 AI 協作開發，讓開發時間集中在 harness 核心優化；自 v1.7.0 起，AI 協作納入整體開發流程，見[自動化開發導入進度](#自動化開發導入進度)。
 
 ## 基準測試
 
@@ -161,7 +161,7 @@ Agenvoy 是由[邱敬幃](https://pardn.io/)開發的台灣自研 AI Agent Harne
 - **一套工具供所有 Agent 使用** — Agenvoy、Claude Code、Codex 等 Agent 可共用同一套沙箱工具庫，不必重複建立。
 - **讓自動化持續運作** — 一句話建立排程，定期工作可在你的環境中執行並推送結果。
 - **每一步都看得見、控得住** — 命令輸出同步顯示於 TUI 與 Web 儀表板；敏感路徑與受限操作仍須確認。
-- **模型與外部服務可自由整合** — 依任務路由模型，支援圖片、STT、TTS、stdio／HTTP MCP、OAuth、12 個一步加入的 connector（GitHub、Notion、Linear、Stripe...），以及透過 CuaDriver 操控桌面。
+- **模型與外部服務可自由整合** — 依任務路由模型，支援圖片、STT、TTS、stdio／HTTP MCP、OAuth、12 個一步加入的 connector（GitHub、Notion、Linear、Stripe...），以及透過 CuaDriver 操控桌面、透過 Ghidra 反編譯執行檔。
 - **從任何地方私下存取** — Telegram 與 Discord 由本機 daemon 主動連線，不必公開主機或開放入站連接埠。
 
 ### 把你的密鑰與資料留在本地
@@ -172,7 +172,7 @@ Meta Muse、OpenAI dots 與 Grok Bot 都把你的 agent 放在廠商營運的雲
 | :-- | :-- |
 | **資料在你的硬碟** | 對話、記憶與排程存在 `~/.config/agenvoy` 下的 SQLite。不需要 Agenvoy 帳號，也沒有雲端副本 |
 | **憑證在你的 keychain** | API key 與 OAuth token 存放在作業系統 keychain，只由本機 daemon 使用；工具輸出中的密鑰在進入模型或 log 前先遮蓋 |
-| **預設沙箱執行** | 指令在 macOS 的 `sandbox-exec` 或 Linux 的 `bwrap` 中執行，預設禁網，需要連線時逐次由你確認，也可在 `/config` → Command network 完全封鎖；管理端點只回應 localhost；LAN access 只存在於 `make app ENABLE_LAN=1` 建置的 binary，且需你在 `/config` 開啟 |
+| **預設沙箱執行** | 指令在 macOS 的 `sandbox-exec` 或 Linux 的 `bwrap` 中執行，預設禁網，需要連線時逐次由你確認，也可在 `/config` → Command network 完全封鎖；管理端點只回應 localhost；LAN access 只存在於 `make app ENABLE_LAN=1` 建置的 binary，且需你在 `/config` 開啟，並可用 IP 白名單限制來源 |
 | **模型由你選** | 使用你信任的供應商，或接上 Ollama、LM Studio，讓提示內容完全不離開你的電腦 |
 
 ## 你可以用它做什麼
@@ -322,7 +322,7 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
 | 密鑰遮罩 | 工具輸出中的金鑰與 token 在進入模型或 log 前先遮蓋 |
 | 語音轉錄與圖片 | 音訊與影片轉文字；透過已設定的 provider 生成圖片 |
 
-**41 個內建工具**：相關動作收斂成單一名稱加 `mode` 參數，每次執行只帶七個 schema，其餘按需取得，prompt cache 在整個 session 內得以保留。見[內建工具](https://agenvoy.com/zh/built-in-tools-overview)。
+**41 個內建工具**：相關動作收斂成單一名稱加 `mode` 參數，每次執行只帶八個 schema，其餘按需取得，prompt cache 在整個 session 內得以保留。見[內建工具](https://agenvoy.com/zh/built-in-tools-overview)。
 
 ## 隨處都能與你的 Agent 對話
 
@@ -381,6 +381,17 @@ OpenClaw、Hermes Agent、DeepSeek Harness 與 pi 是 TypeScript 或 Python 專�
 | 2026-06-03 [ask_user interruption async resume](https://github.com/agenvoy/Agenvoy/commit/137b322243)<br>2026-06-04 [preserve in-progress action memory across interruptions](https://github.com/agenvoy/Agenvoy/commit/a6b5e98f39)<br>2026-06-29 [pending task resume](https://github.com/agenvoy/Agenvoy/commit/757493e53b)<br>2026-07-03 [write_todo checklist flow](https://github.com/agenvoy/Agenvoy/commit/3b7c69cd05) | 長任務定點恢復 | 2026-08-04 [pi harness v2 in-memory storage](https://github.com/earendil-works/pi/commit/1d0c974713)<br> 2026-08-05 [pi indexed harness recovery queries](https://github.com/earendil-works/pi/commit/591f22a618)<br>2026-08-05 [pi validate harness recovery record logs](https://github.com/earendil-works/pi/commit/a5953d2e15)<br>2026-08-05 [pi harness v2 jsonl backend](https://github.com/earendil-works/pi/commit/651d5d6a53)<br>2026-08-06 [pi atomic writes + torn-tail truncation](https://github.com/earendil-works/pi/commit/a838c069e6)<br>2026-08-14 [pi AgentHarness R3 generation recovery](https://github.com/earendil-works/pi/commit/a606448360)<br>2026-08-14 [pi AgentHarness R4 tool execution](https://github.com/earendil-works/pi/commit/d411d7b05e) |
 
 </details>
+
+## 自動化開發導入進度
+
+每次改動都經過「生成 → 驗證 → 修正 → 再驗證」，最後由資深開發者決定是否採用。
+
+| 版本 | 範圍 | 狀態 |
+| :-- | :-- | :-- |
+| v1.5.0 | WebUI 以 AI 協作開發 | 已導入 |
+| v1.6.4 | TUI 以 AI 協作開發 | 已導入 |
+| v1.7.0 | 透過 AgenvoyGuard 框架納入整體開發流程，首批套用於 Ghidra 擴充與唯讀指令白名單 | 已導入 |
+| 後續版本 | Coding Mode，預設導入這套框架，協助使用者開發自己的專案 | 規劃中 |
 
 ## License
 

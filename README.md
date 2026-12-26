@@ -29,7 +29,7 @@
 </p>
 
 > [!NOTE]
-> Since v1.6.4, the WebUI and TUI have been generated with LLM assistance so I can devote all my development time to optimizing the harness core.
+> The WebUI (since v1.5.0) and TUI (since v1.6.4) are built with AI assistance so I can devote my development time to the harness core. Since v1.7.0, AI collaboration covers the whole development process; see [Automated development progress](#automated-development-progress).
 
 ## Benchmark
 
@@ -161,7 +161,7 @@ A chat can give you an answer; work needs a result. Agenvoy breaks requests into
 - **Shares one tool library across agents** — Agenvoy, Claude Code, Codex, and other agents use the same sandboxed tools instead of rebuilding them.
 - **Keeps automation running** — Create schedules in one sentence; recurring work runs in your environment and pushes the result.
 - **Makes every step visible and controllable** — Command output streams to the TUI and Web dashboard, while sensitive paths and restricted actions still require confirmation.
-- **Connects models and external services freely** — Route models by task and configure image generation, STT, TTS, stdio/HTTP MCP servers, OAuth, 12 one-step connectors (GitHub, Notion, Linear, Stripe...), and desktop control through CuaDriver.
+- **Connects models and external services freely** — Route models by task and configure image generation, STT, TTS, stdio/HTTP MCP servers, OAuth, 12 one-step connectors (GitHub, Notion, Linear, Stripe...), desktop control through CuaDriver, and binary decompilation through Ghidra.
 - **Provides private access from anywhere** — The local daemon connects outward to Telegram and Discord, without making your host public or opening inbound ports.
 
 ### Keep your keys and data on your machine
@@ -172,7 +172,7 @@ Meta Muse, OpenAI dots and Grok Bot each run your agent on a cloud VM the vendor
 | :-- | :-- |
 | **Data on your disk** | Sessions, memory and schedules live in SQLite under `~/.config/agenvoy`. No Agenvoy account, no hosted copy |
 | **Credentials in your keychain** | API keys and OAuth tokens sit in the OS keychain and are used only by the local daemon; secrets in tool output are masked before the model or logs see them |
-| **Sandboxed by default** | Commands run under `sandbox-exec` on macOS or `bwrap` on Linux with network off unless you approve it for that call, and `/config` → Command network can block it altogether; management endpoints answer localhost only; LAN access exists only in a `make app ENABLE_LAN=1` binary and stays off until you turn it on in `/config` |
+| **Sandboxed by default** | Commands run under `sandbox-exec` on macOS or `bwrap` on Linux with network off unless you approve it for that call, and `/config` → Command network can block it altogether; management endpoints answer localhost only; LAN access exists only in a LAN build (`make app ENABLE_LAN=1`), stays off until you turn it on in `/config`, and can be limited to an IP allowlist |
 | **Your choice of model** | Use the provider you trust, or point Agenvoy at Ollama or LM Studio so prompts never leave your machine |
 
 ## What you can do with it
@@ -322,7 +322,7 @@ OpenClaw, Hermes Agent, DeepSeek Harness and pi are TypeScript or Python project
 | Secret masking | Keys and tokens in tool output are masked before the model or logs see them |
 | Transcription & images | Audio and video to text; image generation through a configured provider |
 
-**41 built-in tools**: related actions sit behind one name and a `mode` argument, and only seven schemas ride along with every run — the rest are fetched on demand, so the prompt cache survives the whole session. See [Built-in Tools](https://agenvoy.com/built-in-tools-overview).
+**41 built-in tools**: related actions sit behind one name and a `mode` argument, and only eight schemas ride along with every run — the rest are fetched on demand, so the prompt cache survives the whole session. See [Built-in Tools](https://agenvoy.com/built-in-tools-overview).
 
 ## Talk to your agent anywhere
 
@@ -381,6 +381,17 @@ Agenvoy has already implemented the design directions below, and other teams hav
 | 2026-06-03 [ask_user interruption async resume](https://github.com/agenvoy/Agenvoy/commit/137b322243)<br>2026-06-04 [preserve in-progress action memory across interruptions](https://github.com/agenvoy/Agenvoy/commit/a6b5e98f39)<br>2026-06-29 [pending task resume](https://github.com/agenvoy/Agenvoy/commit/757493e53b)<br>2026-07-03 [write_todo checklist flow](https://github.com/agenvoy/Agenvoy/commit/3b7c69cd05) | Resume long tasks from a checkpoint | 2026-08-04 [pi harness v2 in-memory storage](https://github.com/earendil-works/pi/commit/1d0c974713)<br>2026-08-05 [pi indexed harness recovery queries](https://github.com/earendil-works/pi/commit/591f22a618)<br>2026-08-05 [pi validate harness recovery record logs](https://github.com/earendil-works/pi/commit/a5953d2e15)<br>2026-08-05 [pi harness v2 jsonl backend](https://github.com/earendil-works/pi/commit/651d5d6a53)<br>2026-08-06 [pi atomic writes + torn-tail truncation](https://github.com/earendil-works/pi/commit/a838c069e6)<br>2026-08-14 [pi AgentHarness R3 generation recovery](https://github.com/earendil-works/pi/commit/a606448360)<br>2026-08-14 [pi AgentHarness R4 tool execution](https://github.com/earendil-works/pi/commit/d411d7b05e) |
 
 </details>
+
+## Automated development progress
+
+Every change goes through generate → verify → fix → verify again, and a senior developer makes the final call.
+
+| Version | Scope | Status |
+| :-- | :-- | :-- |
+| v1.5.0 | WebUI built with AI assistance | Adopted |
+| v1.6.4 | TUI built with AI assistance | Adopted |
+| v1.7.0 | Whole development process, through the AgenvoyGuard framework; first applied to the Ghidra extension and the read-only command allowlist | Adopted |
+| Future release | Coding Mode, which adopts this framework by default to help you develop your own projects | Planned |
 
 ## License
 

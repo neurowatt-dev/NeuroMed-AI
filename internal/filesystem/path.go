@@ -35,6 +35,7 @@ var (
 	HooksDir                string
 	ScriptToolsDir          string
 	ExtensionScriptToolsDir string
+	SystemScriptToolsDir    string
 	ScriptToolTrashDir      string
 	ErrorsDir               string
 	TasksPath               string
@@ -87,6 +88,7 @@ func Init() error {
 		HookTrashDir = filepath.Join(HooksDir, ".Trash")
 		ScriptToolsDir = filepath.Join(ToolsDir, "script")
 		ExtensionScriptToolsDir = filepath.Join(ToolsDir, ".extension", "script")
+		SystemScriptToolsDir = filepath.Join(ToolsDir, ".system")
 		ScriptToolTrashDir = filepath.Join(ScriptToolsDir, ".Trash")
 		ErrorsDir = filepath.Join(AgenvoyDir, "errors")
 		TasksPath = filepath.Join(AgenvoyDir, "tasks.json")
@@ -118,6 +120,7 @@ func Init() error {
 		DownloadTrashDir,
 		SessionsTrashDir,
 		ExtensionScriptToolsDir,
+		SystemScriptToolsDir,
 	} {
 		if err = go_pkg_filesystem.CheckDir(dir, true); err != nil {
 			return msg.Wrap(msg.Internal, "go_pkg_filesystem: CheckDir", dir, err)

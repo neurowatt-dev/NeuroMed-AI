@@ -9,7 +9,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/pardnchiu/agenvoy/configs"
 	agentsexecallowtool "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/tool"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	historystore "github.com/pardnchiu/agenvoy/internal/runtime/store"
@@ -32,8 +31,8 @@ func toolPopup() *Popup {
 		enterAction: "change",
 		openLabel:   "open folder",
 		onOpen: func(chosen string) string {
-			translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-			if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+			translator, err := runtimetooladapter.Scripts()
+			if err != nil {
 				return ""
 			}
 			_, dir, ok := translator.Lookup(chosen)
@@ -47,10 +46,9 @@ func toolPopup() *Popup {
 		},
 	}
 	popup.onEnter = func(p *Popup, chosen string) tea.Cmd {
-		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
-			slog.Warn("runtimetooladapter.Translator.Scan",
-				slog.String("dir", filesystem.ScriptToolsDir),
+		translator, err := runtimetooladapter.Scripts()
+		if err != nil {
+			slog.Warn("runtimetooladapter.Scripts",
 				slog.String("error", err.Error()))
 		}
 		if slices.Contains(translator.AlwaysAllowNames(), chosen) {
@@ -69,10 +67,9 @@ func toolPopup() *Popup {
 }
 
 func fillAllowTools(p *Popup) {
-	translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-	if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
-		slog.Warn("runtimetooladapter.Translator.Scan",
-			slog.String("dir", filesystem.ScriptToolsDir),
+	translator, err := runtimetooladapter.Scripts()
+	if err != nil {
+		slog.Warn("runtimetooladapter.Scripts",
 			slog.String("error", err.Error()))
 	}
 	fixed := translator.AlwaysAllowNames()
@@ -118,16 +115,18 @@ func (t TUI) openToolRemoveConfirm(name string) (TUI, tea.Cmd) {
 }
 
 func (t TUI) runToolRemove(name string) (TUI, tea.Cmd) {
-	translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-	if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
-		slog.Warn("runtimetooladapter.Translator.Scan",
-			slog.String("dir", filesystem.ScriptToolsDir),
+	translator, err := runtimetooladapter.Scripts()
+	if err != nil {
+		slog.Warn("runtimetooladapter.Scripts",
 			slog.String("error", err.Error()))
 	}
 	_, dir, ok := translator.Lookup(name)
 	if !ok {
 		next, cmd, _ := t.commandTool()
 		return next, cmd
+	}
+	if filepath.Dir(dir) == filesystem.SystemScriptToolsDir {
+		return t, notice(msgWarn(name+" is a built-in tool; turn it off in /config") + "\n")
 	}
 	trashPath, err := filesystem.TrashDir(dir, filesystem.ScriptToolTrashDir, filepath.Base(dir))
 	if err != nil {

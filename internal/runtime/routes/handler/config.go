@@ -1,12 +1,10 @@
 package handler
 
 import (
-	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
-	"sync/atomic"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/pardnchiu/go-pkg/utils/msg"
@@ -15,14 +13,13 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
-	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
+	"github.com/pardnchiu/agenvoy/internal/runtime/extension"
+	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/startup"
 )
 
 const maxReplyLang = 64
-
-var computerUseBusy atomic.Bool
 
 func GetConfig() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -52,12 +49,8 @@ func GetConfig() gin.HandlerFunc {
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{"enabled": cfg.OfficialGuideOn})
-		case "computer_use":
-			c.JSON(http.StatusOK, gin.H{
-				"supported": mcp.ComputerUseSupported(),
-				"enabled":   mcp.ComputerUseEnabled(),
-				"busy":      computerUseBusy.Load(),
-			})
+		case extension.COMPUTER_USE, extension.GHIDRA:
+			c.JSON(http.StatusOK, extension.Status(c.Param("target")))
 		case "security":
 			cfg, err := config.Load()
 			if err != nil {
@@ -69,6 +62,7 @@ func GetConfig() gin.HandlerFunc {
 				"hook_network":    !cfg.HookNetOff,
 				"lan_access":      configs.LAN_ENABLED && cfg.LANAccess,
 				"lan_available":   configs.LAN_ENABLED,
+				"lan_allowlist":   append([]string{}, cfg.LANAllowlist...),
 			})
 		case "skill_source":
 			cfg, err := config.Load()
@@ -98,8 +92,8 @@ func SetConfig() gin.HandlerFunc {
 			setOutputDir(c)
 		case "official_guide":
 			setOfficialGuide(c)
-		case "computer_use":
-			setComputerUse(c)
+		case extension.COMPUTER_USE, extension.GHIDRA:
+			setExtension(c, c.Param("target"))
 		case "security":
 			setSecurity(c)
 		case "skill_source":
@@ -243,7 +237,7 @@ func setOfficialGuide(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": *body.Enable})
 }
 
-func setComputerUse(c *gin.Context) {
+func setExtension(c *gin.Context, name string) {
 	var body struct {
 		Enable *bool `json:"enable"`
 	}
@@ -255,42 +249,19 @@ func setComputerUse(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "enable", "required").Error()})
 		return
 	}
-	if !mcp.ComputerUseSupported() {
-		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "computer use", "not supported on this platform").Error()})
+	if !extension.Status(name).Supported {
+		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, name, "not supported on this platform").Error()})
 		return
 	}
-	if !computerUseBusy.CompareAndSwap(false, true) {
-		c.JSON(http.StatusConflict, gin.H{"error": msg.New(msg.Conflict, "computer use", "another enable or disable is in progress").Error()})
-		return
-	}
-	defer computerUseBusy.Store(false)
-
-	m := mcp.Manager()
-	if !*body.Enable {
-		if err := mcp.DisableComputerUse(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
+	if err := extension.Set(name, *body.Enable); err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, install.ErrBusy) {
+			status = http.StatusConflict
 		}
-		if m != nil {
-			m.Disconnect(mcp.COMPUTER_USE_SERVER)
-		}
-		c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": false})
+		c.JSON(status, gin.H{"error": err.Error()})
 		return
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
-	if err := mcp.EnableComputerUse(ctx); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	if m != nil {
-		if err := m.ReconnectServer(ctx, mcp.COMPUTER_USE_SERVER); err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
-			return
-		}
-	}
-	c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": true})
+	c.JSON(http.StatusOK, extension.Status(name))
 }
 
 func setSkillSource(c *gin.Context) {
@@ -338,16 +309,17 @@ func setSkillSource(c *gin.Context) {
 
 func setSecurity(c *gin.Context) {
 	var body struct {
-		CommandNetwork *bool `json:"command_network"`
-		HookNetwork    *bool `json:"hook_network"`
-		LANAccess      *bool `json:"lan_access"`
+		CommandNetwork *bool     `json:"command_network"`
+		HookNetwork    *bool     `json:"hook_network"`
+		LANAccess      *bool     `json:"lan_access"`
+		LANAllowlist   *[]string `json:"lan_allowlist"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if body.CommandNetwork == nil && body.HookNetwork == nil && body.LANAccess == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "command_network, hook_network or lan_access is required"})
+	if body.CommandNetwork == nil && body.HookNetwork == nil && body.LANAccess == nil && body.LANAllowlist == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "command_network, hook_network, lan_access or lan_allowlist is required"})
 		return
 	}
 
@@ -362,12 +334,20 @@ func setSecurity(c *gin.Context) {
 	if body.HookNetwork != nil {
 		dic["hook_network_disabled"] = !*body.HookNetwork
 	}
-	if body.LANAccess != nil && !configs.LAN_ENABLED {
+	if (body.LANAccess != nil || body.LANAllowlist != nil) && !configs.LAN_ENABLED {
 		c.JSON(http.StatusForbidden, gin.H{"error": "[Denied] lan_access: this build has no LAN access; rebuild with make app ENABLE_LAN=1"})
 		return
 	}
 	if body.LANAccess != nil {
 		dic["lan_access_enabled"] = *body.LANAccess
+	}
+	if body.LANAllowlist != nil {
+		list, err := config.NormalizeLANAllowlist(*body.LANAllowlist)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		dic["lan_allowlist"] = list
 	}
 	if err := config.Write(dic); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

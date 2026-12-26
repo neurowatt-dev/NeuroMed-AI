@@ -26,15 +26,10 @@ type toolbox struct {
 func scanTools() *toolbox {
 	box := &toolbox{builtin: make(map[string]builtinHandler)}
 
-	box.scriptBox = runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-	for _, dir := range []string{
-		filesystem.ScriptToolsDir,
-	} {
-		if err := box.scriptBox.Scan(dir); err != nil {
-			slog.Warn("scriptBox.Scan",
-				slog.String("dir", dir),
-				slog.String("error", err.Error()))
-		}
+	var err error
+	if box.scriptBox, err = runtimetooladapter.Scripts(); err != nil {
+		slog.Warn("runtimetooladapter.Scripts",
+			slog.String("error", err.Error()))
 	}
 
 	box.extScript = runtimetooladapter.New("ext_")

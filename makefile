@@ -1,13 +1,13 @@
 .PHONY: help build app dev stop update test
 
-VERSION := v1.6.18
+VERSION := v1.7.0
 
 help:
 	@echo "How to use:"
-	@echo "  make build              Build binary and install to /usr/local/bin/agen"
+	@echo "  make build              Build binary and install to ~/.local/bin/agen"
 	@echo "  make build ENABLE_LAN=1 Same, with LAN access compiled in (off by default, unauthenticated API on the LAN)"
 	@echo "  make app                Attach TUI; spawn server daemon (HTTP + Discord + Telegram) if not running"
-	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild"
+	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild; LAN access compiled in"
 	@echo "  make stop               Stop the running server daemon"
 	@echo "  make update             Update agen to the latest release (always overwrite)"
 	@echo "  make test               Run all unit tests"
@@ -15,7 +15,7 @@ help:
 build:
 	@git fetch --tags --force 2>/dev/null || true
 	@secret=$${MCP_GITHUB_CLIENT_SECRET:-$$([ -f .env ] && sed -n 's/^MCP_GITHUB_CLIENT_SECRET=//p' .env | tail -1)}; \
-	go build -tags "fts5$(if $(ENABLE_LAN), lan)" -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=$(VERSION) -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=$$secret" -o agen ./cmd/app/ && sudo mkdir -p /usr/local/bin && sudo mv agen /usr/local/bin/agen
+	go build -tags "fts5$(if $(ENABLE_LAN), lan)" -ldflags "-X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=$(VERSION) -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=$$secret" -o agen ./cmd/app/ && mkdir -p "$$HOME/.local/bin" && mv agen "$$HOME/.local/bin/agen"
 	@rm -rf "$$HOME/.config/agenvoy/skills/.system" "$$HOME/.config/agenvoy/vendor"
 	@mkdir -p "$$HOME/.config/agenvoy/skills/.system"
 	@[ -d extensions/skills ] && cp -R extensions/skills/. "$$HOME/.config/agenvoy/skills/.system/" || true
@@ -24,12 +24,12 @@ build:
 app:
 	@$(MAKE) stop
 	@$(MAKE) build
-	@agen
+	@"$$HOME/.local/bin/agen"
 
 dev:
 	@$(MAKE) stop
-	@$(MAKE) build
-	@AGENVOY_PAGE_DIR=$(CURDIR)/page agen
+	@$(MAKE) build ENABLE_LAN=1
+	@AGENVOY_PAGE_DIR=$(CURDIR)/page "$$HOME/.local/bin/agen"
 
 stop:
 	go run ./cmd/app/ stop

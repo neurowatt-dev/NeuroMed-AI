@@ -1,12 +1,15 @@
 package routes
 
 import (
+	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/gin-gonic/gin"
@@ -18,18 +21,65 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/utils"
 )
 
-var lanNets atomic.Pointer[[]*net.IPNet]
+type lanState struct {
+	nets       []*net.IPNet
+	allowlist  []netip.Prefix
+	restricted bool
+	denied     sync.Map
+}
 
-func SetLAN(nets []*net.IPNet) {
-	lanNets.Store(&nets)
+var lan atomic.Pointer[lanState]
+
+func SetLAN(nets []*net.IPNet, allowlist []netip.Prefix, restricted bool) {
+	lan.Store(&lanState{nets: nets, allowlist: allowlist, restricted: restricted})
 }
 
 func inLAN(ip net.IP) bool {
-	nets := lanNets.Load()
-	if ip == nil || nets == nil {
+	state := lan.Load()
+	if ip == nil || state == nil {
 		return false
 	}
-	return slices.ContainsFunc(*nets, func(n *net.IPNet) bool { return n.Contains(ip) })
+	return slices.ContainsFunc(state.nets, func(n *net.IPNet) bool { return n.Contains(ip) })
+}
+
+func remoteIP(c *gin.Context) net.IP {
+	host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
+	if err != nil {
+		host = c.Request.RemoteAddr
+	}
+	return net.ParseIP(host)
+}
+
+func (s *lanState) listed(ip net.IP) bool {
+	addr, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		return false
+	}
+	addr = addr.Unmap()
+	return slices.ContainsFunc(s.allowlist, func(p netip.Prefix) bool { return p.Contains(addr) })
+}
+
+func lanAllowed() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if utils.IsLoopback(c.Request.RemoteAddr) {
+			c.Next()
+			return
+		}
+		state := lan.Load()
+		ip := remoteIP(c)
+		if state == nil || len(state.nets) == 0 {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": gin.H{"message": "[Denied] remote address: LAN access is off", "type": "forbidden"}})
+			return
+		}
+		if state.restricted && !state.listed(ip) {
+			if _, logged := state.denied.LoadOrStore(ip.String(), true); !logged {
+				slog.Warn("[Denied] remote address: not in the LAN allowlist", slog.String("ip", ip.String()))
+			}
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": gin.H{"message": "[Denied] remote address: " + ip.String() + " is not in the LAN allowlist; add it in /config → LAN allowlist, or WebUI Config → System → LAN allowlist", "type": "forbidden"}})
+			return
+		}
+		c.Next()
+	}
 }
 
 func New() *gin.Engine {
@@ -38,6 +88,7 @@ func New() *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
 	r.Use(securityHeaders())
+	r.Use(lanAllowed())
 	r.Use(hostOnly())
 	r.Use(cors())
 
@@ -103,7 +154,7 @@ func New() *gin.Engine {
 	r.GET("/v1/providers/quota", localhostOnly(), handler.ListProviderQuota())
 	r.GET("/v1/model/quota", localhostOnly(), handler.GetModelQuota())
 	r.POST("/v1/provider/:provider/key", localhostOnly(), handler.AddProviderKey())
-	r.GET("/v1/provider/:provider/oauth", localhostOnly(), handler.ProviderOAuth())
+	r.GET("/v1/provider/:provider/oauth", localhostOnly(), sameOriginOnly(), handler.ProviderOAuth())
 	r.POST("/v1/provider/:provider/oauth/code", localhostOnly(), handler.SubmitProviderOAuthCode())
 	r.DELETE("/v1/provider/:provider/oauth", localhostOnly(), handler.ClearProviderOAuth())
 	r.GET("/v1/provider/:provider/models", localhostOnly(), handler.ListProviderModels())
@@ -118,7 +169,7 @@ func New() *gin.Engine {
 	r.POST("/v1/mcp/connector", localhostOnly(), handler.AddMcpConnector())
 	r.POST("/v1/mcp/connector/remove", localhostOnly(), handler.RemoveMcpConnector())
 	r.POST("/v1/mcp/reconnect", localhostOnly(), handler.McpReconnect())
-	r.GET("/v1/mcp/oauth", localhostOnly(), handler.McpOAuthLogin())
+	r.GET("/v1/mcp/oauth", localhostOnly(), sameOriginOnly(), handler.McpOAuthLogin())
 	r.POST("/v1/mcp/oauth/callback", localhostOnly(), handler.McpOAuthCallback())
 	r.POST("/v1/mcp/oauth/client", localhostOnly(), handler.McpOAuthClient())
 	r.DELETE("/v1/mcp/oauth", localhostOnly(), handler.McpOAuthClear())
@@ -198,7 +249,7 @@ func isLocalName(name string) bool {
 
 func securityHeaders() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Header("Content-Security-Policy", "script-src 'self' blob: https://cdn.jsdelivr.net; frame-ancestors 'self'")
+		c.Header("Content-Security-Policy", "script-src 'self' blob: https://cdn.jsdelivr.net; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'self'")
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Next()
 	}
@@ -281,11 +332,10 @@ func sameOriginOnly() gin.HandlerFunc {
 
 func localhostOnly() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
-		if err != nil {
-			host = c.Request.RemoteAddr
-		}
-		if !utils.IsLoopback(c.Request.RemoteAddr) && !inLAN(net.ParseIP(host)) {
+		ip := remoteIP(c)
+		state := lan.Load()
+		listed := state != nil && state.restricted && state.listed(ip)
+		if !utils.IsLoopback(c.Request.RemoteAddr) && !inLAN(ip) && !listed {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": gin.H{"message": "localhost only", "type": "forbidden"}})
 			return
 		}

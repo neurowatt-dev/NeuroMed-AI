@@ -87,7 +87,7 @@ func (r Reply) deliver(events <-chan agentstypes.Event, wait func() error) error
 		return msg.Trace("exec", "", execErr)
 	}
 
-	text, paths := utils.ExtractFileMarkers(text)
+	text, paths := ExtractFiles(r.Channel, r.SessionID, text)
 	if r.Channel == Telegram {
 		text = SanitizeTelegramHTML(text)
 	}

@@ -127,6 +127,13 @@ func emitWebConfirms() {
 	}
 }
 
+func verifyPassword(c *gin.Context, password string) error {
+	if internalutils.IsLoopback(c.Request.RemoteAddr) {
+		return sudo.Verify(c.Request.Context(), password)
+	}
+	return sudo.VerifyRemote(c.Request.Context(), password)
+}
+
 func ResolveToolConfirm() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		requestID := strings.TrimSpace(c.Param("confirm_hash"))
@@ -160,11 +167,7 @@ func ResolveToolConfirm() gin.HandlerFunc {
 		verified := false
 
 		if approve && len(restricted) > 0 {
-			verify := sudo.Verify
-			if !internalutils.IsLoopback(c.Request.RemoteAddr) {
-				verify = sudo.VerifyRemote
-			}
-			if err := verify(c.Request.Context(), body.Password); err != nil {
+			if err := verifyPassword(c, body.Password); err != nil {
 				c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error(), "restricted": restricted})
 				return
 			}

@@ -44,7 +44,9 @@ type MCP struct {
 	Servers []mcp.ServerInfo `json:"servers,omitempty"`
 	Tools   []mcp.Tool       `json:"tools,omitempty"`
 
-	Extension *install.State `json:"extension,omitempty"`
+	Password     string         `json:"password,omitempty"`
+	NeedPassword bool           `json:"need_password,omitempty"`
+	Extension    *install.State `json:"extension,omitempty"`
 }
 
 type Ask struct {

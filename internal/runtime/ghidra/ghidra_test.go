@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -41,6 +42,8 @@ func newMachineWithoutGhidra(t *testing.T) machine {
 	filesystem.ConfigPath = filepath.Join(m.dir, "config.json")
 	filesystem.SystemScriptToolsDir = filepath.Join(m.dir, "tools")
 	brewPaths = nil
+	platform = "darwin"
+	t.Cleanup(func() { platform = goruntime.GOOS })
 	progress = install.Progress{}
 	return m
 }

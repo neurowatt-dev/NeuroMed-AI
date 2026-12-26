@@ -80,6 +80,7 @@ function renderToolConfirm(event, sessionId) {
     return;
   }
 
+  const text = Object.assign({}, confirmText(), event.confirm_text || {});
   const body = [_("p.name", event.confirm_title || "")];
   if (event.tool_display) {
     body.push(_("pre.args", event.tool_display));
@@ -122,7 +123,6 @@ function renderToolConfirm(event, sessionId) {
   let primary = null;
   const card = _("div.tool-confirm", { "data-id": requestId }, [...body, action]);
   const labels = event.confirm_options || {};
-  const text = Object.assign({}, confirmText(), event.confirm_text || {});
   for (const option of CONFIRM_OPTIONS) {
     if (restricted.length > 0 && (option.body.remember || option.body.allow_turn)) {
       continue;

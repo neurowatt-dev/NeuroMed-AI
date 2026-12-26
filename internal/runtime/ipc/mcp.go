@@ -7,6 +7,7 @@ import (
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/internal/agents/sudo"
 	"github.com/pardnchiu/agenvoy/internal/runtime/extension"
 	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
@@ -37,6 +38,15 @@ func (c *conn) mcp(ctx context.Context, f Frame) {
 	case "extension", "extension_enable", "extension_disable":
 		if f.MCP.Action != "extension" {
 			enable := f.MCP.Action == "extension_enable"
+			if enable && extension.NeedsPassword(f.MCP.Server) {
+				if verifyErr := sudo.Verify(ctx, f.MCP.Password); verifyErr != nil {
+					result.MCP.NeedPassword = true
+					if f.MCP.Password != "" {
+						err = verifyErr
+					}
+					break
+				}
+			}
 			if err = extension.Set(f.MCP.Server, enable); enable && errors.Is(err, install.ErrBusy) {
 				err = nil
 			}

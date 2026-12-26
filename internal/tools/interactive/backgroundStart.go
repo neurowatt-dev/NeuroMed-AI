@@ -70,7 +70,7 @@ func StartBackground(ctx context.Context, sessionID, taskHash, group, workDir st
 		_ = logFile.Close()
 		_ = os.Remove(logPath)
 	}
-	jobID, err := addLeg(sessionID, taskHash, group, workDir, agenttypes.WindowHash(ctx), goal, id, description)
+	jobID, err := addLeg(sessionID, taskHash, group, workDir, agenttypes.OriginFrom(ctx), agenttypes.WindowHash(ctx), goal, id, description)
 	if err != nil {
 		removeLog()
 		ReleaseBackgroundSlot(sessionID)

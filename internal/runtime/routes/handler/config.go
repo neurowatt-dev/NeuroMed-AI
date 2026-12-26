@@ -239,7 +239,8 @@ func setOfficialGuide(c *gin.Context) {
 
 func setExtension(c *gin.Context, name string) {
 	var body struct {
-		Enable *bool `json:"enable"`
+		Enable   *bool  `json:"enable"`
+		Password string `json:"password"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": msg.Wrap(msg.Invalid, "gin: ShouldBindJSON", "", err).Error()})
@@ -252,6 +253,12 @@ func setExtension(c *gin.Context, name string) {
 	if !extension.Status(name).Supported {
 		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, name, "not supported on this platform").Error()})
 		return
+	}
+	if *body.Enable && extension.NeedsPassword(name) {
+		if err := verifyPassword(c, body.Password); err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error(), "need_password": true})
+			return
+		}
 	}
 	if err := extension.Set(name, *body.Enable); err != nil {
 		status := http.StatusInternalServerError

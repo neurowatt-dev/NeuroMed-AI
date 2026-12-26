@@ -13,7 +13,6 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/agents/exec/subagent"
 	agentstypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
 )
 
@@ -41,6 +40,10 @@ func DeliverBackgroundUpdate(sessionID, jobID, id, text string) {
 	}
 }
 
+func backgroundContext(job interactive.BackgroundJob) context.Context {
+	return agentstypes.WithWindowHash(agentstypes.WithOrigin(context.Background(), job.Origin), job.WindowHash)
+}
+
 func RunBackgroundJob(job interactive.BackgroundJob) {
 	go func() {
 		defer interactive.CloseBackgroundJob(job.SessionID, job.ID)
@@ -61,15 +64,14 @@ func RunBackgroundJob(job interactive.BackgroundJob) {
 		fmt.Fprintf(bgLog, "%s follow-up: started\n", time.Now().Format("15:04:05"))
 
 		input := interactive.BackgroundJobInput(job)
-		origin := runtime.OriginOf(job.SessionID)
-		ctx := agentstypes.WithWindowHash(agentstypes.WithOrigin(context.Background(), origin), job.WindowHash)
+		ctx := backgroundContext(job)
 		data := exec.Prepare(exec.ExecuteMeta{
 			WorkDir:       job.WorkDir,
 			InputNoRecord: input,
 			Input:         input,
 			SessionID:     job.SessionID,
 			AllowAll:      job.AllowAll,
-			TUI:           origin == "cli-",
+			TUI:           job.Origin == "cli-",
 		})
 		events, wait := exec.Stream(ctx, job.SessionID, 64, func(stream chan<- agentstypes.Event) error {
 			return exec.Run(ctx, data, stream, false)

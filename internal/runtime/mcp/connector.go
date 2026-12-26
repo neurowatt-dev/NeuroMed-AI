@@ -8,8 +8,6 @@ import (
 	"github.com/pardnchiu/agenvoy/configs"
 )
 
-var GitHubClientSecret string
-
 type Connector struct {
 	Name         string `json:"name"`
 	Label        string `json:"label"`
@@ -23,11 +21,6 @@ func Connectors() []Connector {
 	var list []Connector
 	if err := json.Unmarshal(configs.MCPConnectors, &list); err != nil {
 		panic(msg.Wrap(msg.Internal, "json: Unmarshal", "mcp_connectors.json", err))
-	}
-	for i := range list {
-		if list[i].Name == "github" {
-			list[i].ClientSecret = GitHubClientSecret
-		}
 	}
 	return list
 }

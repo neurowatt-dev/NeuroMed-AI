@@ -51,12 +51,11 @@ jobs:
           CGO_ENABLED: '1'
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-          MCP_GITHUB_CLIENT_SECRET: ${{ secrets.MCP_GITHUB_CLIENT_SECRET }}
         run: |
           set -euo pipefail
           build() {
             go build -trimpath -tags "$1" \
-              -ldflags "-s -w -X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=${GITHUB_REF_NAME} -X github.com/pardnchiu/agenvoy/internal/runtime/mcp.GitHubClientSecret=${MCP_GITHUB_CLIENT_SECRET}" \
+              -ldflags "-s -w -X github.com/pardnchiu/agenvoy/internal/runtime.CurrentVersion=${GITHUB_REF_NAME}" \
               -o "$2" ./cmd/app/
           }
           build fts5 agen

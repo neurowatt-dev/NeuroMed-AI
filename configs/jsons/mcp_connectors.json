@@ -1,12 +1,5 @@
 [
   {
-    "name": "github",
-    "label": "GitHub",
-    "description": "Repositories, issues, pull requests and Actions",
-    "url": "https://api.githubcopilot.com/mcp/",
-    "client_id": "Ov23li8Pf5DMEu436Yy9"
-  },
-  {
     "name": "cloudflare",
     "label": "Cloudflare",
     "description": "Workers, DNS, R2 and other Cloudflare account resources",

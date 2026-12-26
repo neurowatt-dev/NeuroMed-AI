@@ -1,0 +1,1 @@
+- `bundle list`、`yarn`／`pnpm` 的 `list`／`why`／版本查詢會執行專案內的 `Gemfile`、`.yarnrc`、`.pnpmfile.cjs`，卻不詢問就放行 → 從 `configs/jsons/read_only_command.json` 移除｜`TestCommandsLoadingProjectCodeAsk`

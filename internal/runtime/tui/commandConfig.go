@@ -167,7 +167,7 @@ func (t TUI) runConfigSelect(key string) (TUI, tea.Cmd) {
 		}
 		return t.openLANAllowlist(false)
 
-	case extension.COMPUTER_USE:
+	case extension.COMPUTER_USE, extension.GHIDRA:
 		return t.selectExtension(key)
 	}
 	return t, nil
@@ -285,7 +285,7 @@ func (t TUI) openLANAllowlist(enable bool) (TUI, tea.Cmd) {
 	if err != nil {
 		return t, notice(msgError(fmt.Sprintf("lan-allowlist: %v", err)) + "\n")
 	}
-	return t.openInput("LAN allowlist", "IPs or ranges, comma separated  e.g. 192.168.1.20, 10.79.89.0/24  blank allows any device on your network", strings.Join(cfg.LANAllowlist, ", "), inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
+	return t.openInput("LAN allowlist", "IPs or ranges, comma separated  e.g. 192.168.1.20, 192.168.2.0/24  blank allows any device on your network", strings.Join(cfg.LANAllowlist, ", "), inputLine, func(t TUI, value string) (tea.Model, tea.Cmd) {
 		return t.runLANAllowlistSubmit(value, enable)
 	})
 }

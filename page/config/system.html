@@ -158,6 +158,18 @@
                 <option value="enabled">{{ i18n.text_enabled }}</option>
               </select>
             </div>
+            <div :if="ghidraSupported == true" class="card">
+              <div class="label">
+                <strong>{{ i18n.title_app_decompiler }}</strong>
+                <p>{{ i18n.hint_ghidra_prefix }}<a href="https://github.com/nationalsecurityagency/ghidra" target="_blank" rel="noreferrer">Ghidra</a>{{ i18n.hint_ghidra_suffix }}</p>
+                <a :if="ghidraFailed == true" class="failed" data-name="ghidra" @click="extension_progress">{{ i18n.text_failed }}</a>
+              </div>
+              <button :if="ghidraBusy == true" type="button" class="state" data-name="ghidra" @click="extension_progress">{{ i18n.label_computer_use_busy }}</button>
+              <select :else id="extension-ghidra" data-bind="ghidra" @change="system_select">
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+              </select>
+            </div>
             <strong class="group">{{ i18n.text_system }}</strong>
             <div class="card">
               <div class="label">
@@ -236,7 +248,7 @@
                 <p>{{ i18n.hint_lan_allowlist }}</p>
               </div>
               <div class="row">
-                <input id="security-lan-allowlist" type="text" placeholder="192.168.1.20, 10.79.89.0/24" :value="{{lanAllowlist}}" :model="lanAllowlist" @keydown="lan_allowlist_keydown" />
+                <input id="security-lan-allowlist" type="text" placeholder="192.168.1.20, 192.168.2.0/24" :value="{{lanAllowlist}}" :model="lanAllowlist" @keydown="lan_allowlist_keydown" />
                 <button type="button" class="submit" @click="lan_allowlist">{{ i18n.text_save }}</button>
               </div>
             </div>

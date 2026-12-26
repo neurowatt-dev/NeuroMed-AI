@@ -1,0 +1,38 @@
+{
+  "name": "ghidra_analyze",
+  "description": "Runs Ghidra headless analysis on one local binary (ELF / Mach-O / PE / firmware) and writes a Markdown report: file info and hashes, sections, imports by library, exports, strings, function list, decompiled C of key functions. Returns the report path and a summary.\nUse for 逆向分析 / 反編譯 / 這個執行檔或 dll 在做什麼 / 分析 binary.",
+  "timeout": 1800,
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string",
+        "description": "Binary to analyze; absolute or relative to the work directory."
+      },
+      "output": {
+        "type": "string",
+        "description": "Report file path (.md). Omit to write <binary name>.ghidra.md in the work directory."
+      },
+      "functions": {
+        "type": "array",
+        "description": "Function names or entry addresses to decompile (e.g. 'main', '0x100003f20'). Omit to decompile main/entry plus the largest non-thunk functions.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "decompile_limit": {
+        "type": "integer",
+        "description": "Maximum functions to decompile, 1-50; also caps an explicit functions list.",
+        "default": 10
+      },
+      "analysis_timeout": {
+        "type": "integer",
+        "description": "Seconds Ghidra may spend on auto-analysis, 30-1500; raise for binaries larger than ~20 MB.",
+        "default": 600
+      }
+    },
+    "required": [
+      "path"
+    ]
+  }
+}

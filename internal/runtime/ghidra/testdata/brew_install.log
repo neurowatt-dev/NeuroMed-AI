@@ -1,0 +1,11 @@
+==> Downloading Homebrew API data
+==> Downloading bottle manifests
+==> Would install 49 dependencies for ghidra:
+==> Fetching downloads for: ghidra
+==> Pouring fontconfig--2.18.4.arm64_linux.bottle.tar.gz
+==> Installing ghidra dependency: openjdk@25 (25.0.5.1)
+==> Pouring openjdk@25--25.0.5.1.arm64_linux.bottle.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/openjdk@25/25.0.5.1: 552 files, 408.9MB
+==> Installing ghidra
+==> Pouring ghidra--12.2.arm64_linux.bottle.1.tar.gz
+🍺  /home/linuxbrew/.linuxbrew/Cellar/ghidra/12.2: 5,315 files, 808.3MB

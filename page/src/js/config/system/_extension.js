@@ -1,5 +1,6 @@
 const EXTENSIONS = {
   computerUse: { path: "/v1/config/computer_use", title: "title_computer_use", prefix: "computer" },
+  ghidra: { path: "/v1/config/ghidra", title: "title_app_decompiler", prefix: "ghidra" },
 };
 
 const extensionTimers = {};

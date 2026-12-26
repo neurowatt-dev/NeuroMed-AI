@@ -77,7 +77,7 @@ async function openOutputDir() {
   }
 }
 
-const SYSTEM_SELECTS = ["startup", "replyLang", "officialGuide", "computerUse", "commandNetwork", "hookNetwork", "lanAccess", "adminChannel"];
+const SYSTEM_SELECTS = ["startup", "replyLang", "officialGuide", "computerUse", "ghidra", "commandNetwork", "hookNetwork", "lanAccess", "adminChannel"];
 
 function systemInitData() {
   return {
@@ -89,6 +89,10 @@ function systemInitData() {
     computerSupported: false,
     computerBusy: false,
     computerFailed: false,
+    ghidra: "disabled",
+    ghidraSupported: false,
+    ghidraBusy: false,
+    ghidraFailed: false,
     extensionShow: false,
     commandNetwork: "enabled",
     hookNetwork: "enabled",
@@ -201,6 +205,7 @@ async function saveSystemSelect(name, value) {
     startup: ["/v1/config/startup", { enable: value === "enabled" }],
     officialGuide: ["/v1/config/official_guide", { enable: value === "enabled" }],
     computerUse: [EXTENSIONS.computerUse.path, { enable: value === "enabled" }],
+    ghidra: [EXTENSIONS.ghidra.path, { enable: value === "enabled" }],
     commandNetwork: ["/v1/config/security", { command_network: value === "enabled" }],
     hookNetwork: ["/v1/config/security", { hook_network: value === "enabled" }],
     lanAccess: ["/v1/config/security", { lan_access: value === "enabled" }],
@@ -242,7 +247,7 @@ function openLanPopup() {
     type: "text",
     autocomplete: "off",
     spellcheck: "false",
-    placeholder: "192.168.1.20, 10.79.89.0/24",
+    placeholder: "192.168.1.20, 192.168.2.0/24",
   });
   field.value = pageApp.data.lanAllowlist;
   const cancel = _("button", { type: "button" }, i18n("text_cancel"));

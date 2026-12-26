@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/pardnchiu/agenvoy/internal/runtime/extension"
+	"github.com/pardnchiu/agenvoy/internal/runtime/ghidra"
 	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 )
@@ -21,6 +22,7 @@ type extensionItem struct {
 
 var extensions = []extensionItem{
 	{extension.COMPUTER_USE, "Computer use", mcp.ComputerUseSupported, mcp.ComputerUseEnabled},
+	{extension.GHIDRA, "App decompiler", ghidra.Supported, ghidra.Enabled},
 }
 
 type ExtensionLoaded struct {

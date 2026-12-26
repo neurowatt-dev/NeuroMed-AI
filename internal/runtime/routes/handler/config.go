@@ -49,7 +49,7 @@ func GetConfig() gin.HandlerFunc {
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{"enabled": cfg.OfficialGuideOn})
-		case extension.COMPUTER_USE:
+		case extension.COMPUTER_USE, extension.GHIDRA:
 			c.JSON(http.StatusOK, extension.Status(c.Param("target")))
 		case "security":
 			cfg, err := config.Load()
@@ -92,7 +92,7 @@ func SetConfig() gin.HandlerFunc {
 			setOutputDir(c)
 		case "official_guide":
 			setOfficialGuide(c)
-		case extension.COMPUTER_USE:
+		case extension.COMPUTER_USE, extension.GHIDRA:
 			setExtension(c, c.Param("target"))
 		case "security":
 			setSecurity(c)

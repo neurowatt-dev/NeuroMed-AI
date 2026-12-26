@@ -20,6 +20,7 @@ import (
 
 	go_llm_router "github.com/pardnchiu/go-llm-router/core"
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
+	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
 	go_pkg_utils "github.com/pardnchiu/go-pkg/utils"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
@@ -1300,7 +1301,7 @@ func failureNext(name, execErr string) string {
 	if credentialFailure.MatchString(execErr) {
 		return "\nnext: credential missing or rejected → store_secret with the key name from this error, then call the failed tool again"
 	}
-	if script, ok := strings.CutPrefix(name, configs.SCRIPT_TOOL_PREFIX); ok {
+	if script, ok := strings.CutPrefix(name, configs.SCRIPT_TOOL_PREFIX); ok && !go_pkg_filesystem_reader.IsDir(filepath.Join(filesystem.SystemScriptToolsDir, script)) {
 		return fmt.Sprintf("\nnext: the script tool itself failed → fix the cause above with write_tool(mode=patch, name=%q, tag=\"script\" or \"json\"), run test_script on it, then call %s again", script, name)
 	}
 	return "\nnext: once a different fix works, record it → store_error(outcome=resolved)"

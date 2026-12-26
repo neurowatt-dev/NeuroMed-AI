@@ -406,8 +406,8 @@ install_release() {
   # Wipe before copy: cp -R only overwrites same-named entries, so a skill
   # removed or renamed in this release would linger and still be registered
   # by SkillScanner. Only .system and vendor are touched; sibling user skills survive.
-  # tools/.system stays empty because the default api tools live in
-  # extensions/apis, which is go:embed'd into the binary.
+  # tools/.system is refilled by the daemon at start from tools go:embed'd
+  # into the binary, for the ones enabled in /config.
   log "Installing bundled skills to ${SKILLS_DIR}"
   rm -rf "$SKILLS_DIR" "$TOOLS_DIR" "$VENDOR_DIR"
   mkdir -p "$SKILLS_DIR" "$TOOLS_DIR"

@@ -23,6 +23,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/filesystem/record"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	chatbottool "github.com/pardnchiu/agenvoy/internal/runtime/chatbot/tool"
+	"github.com/pardnchiu/agenvoy/internal/runtime/ghidra"
 	"github.com/pardnchiu/agenvoy/internal/runtime/ipc"
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 	"github.com/pardnchiu/agenvoy/internal/runtime/pubsub"
@@ -122,6 +123,11 @@ func Daemon() {
 	} else {
 		slog.Debug("webapp.Install",
 			slog.String("path", path))
+	}
+
+	if err := ghidra.Sync(); err != nil {
+		slog.Warn("ghidra.Sync",
+			slog.String("error", err.Error()))
 	}
 
 	if err := go_pkg_sandbox.CheckDependence(); err != nil {

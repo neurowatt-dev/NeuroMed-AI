@@ -8,9 +8,7 @@ import (
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/gin-gonic/gin"
-	"github.com/pardnchiu/agenvoy/configs"
 	agentsexecallowtool "github.com/pardnchiu/agenvoy/internal/agents/exec/allow/tool"
-	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	runtimetooladapter "github.com/pardnchiu/agenvoy/internal/runtime/toolAdapter"
 )
 
@@ -30,8 +28,8 @@ func Toggle() gin.HandlerFunc {
 			return
 		}
 
-		translator := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-		if err := translator.Scan(filesystem.ScriptToolsDir); err != nil {
+		translator, err := runtimetooladapter.Scripts()
+		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

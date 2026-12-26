@@ -179,13 +179,21 @@ func (c *Client) Reply(id string, r runtime.Reply, password string) error {
 }
 
 func (c *Client) MCP(action, server string) (*MCP, error) {
-	frames, err := c.Run(Frame{Type: FrameMCP, UUID: go_pkg_utils.UUID(), MCP: &MCP{Action: action, Server: server}})
+	return c.callMCP(MCP{Action: action, Server: server})
+}
+
+func (c *Client) EnableExtension(name, password string) (*MCP, error) {
+	return c.callMCP(MCP{Action: "extension_enable", Server: name, Password: password})
+}
+
+func (c *Client) callMCP(request MCP) (*MCP, error) {
+	frames, err := c.Run(Frame{Type: FrameMCP, UUID: go_pkg_utils.UUID(), MCP: &request})
 	if err != nil {
 		return nil, err
 	}
 	f := <-frames
 	if f.Error != "" {
-		return nil, errors.New(f.Error)
+		return f.MCP, errors.New(f.Error)
 	}
 	if f.MCP == nil {
 		return &MCP{}, nil

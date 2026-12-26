@@ -30,6 +30,8 @@ type ExtensionLoaded struct {
 	state install.State
 	err   error
 	poll  bool
+
+	needPassword bool
 }
 
 type ExtensionPick struct {
@@ -60,6 +62,20 @@ func loadExtension(name, action string, poll bool) tea.Msg {
 		loaded.state = *result.Extension
 	}
 	return loaded
+}
+
+func enableExtension(name, password string) tea.Cmd {
+	return func() tea.Msg {
+		result, err := ipcClient.Load().EnableExtension(name, password)
+		loaded := ExtensionLoaded{name: name, err: err}
+		if result != nil {
+			loaded.needPassword = result.NeedPassword
+			if result.Extension != nil {
+				loaded.state = *result.Extension
+			}
+		}
+		return loaded
+	}
 }
 
 func requestExtension(name, action string) tea.Cmd {
@@ -108,19 +124,37 @@ func (t TUI) selectExtension(name string) (TUI, tea.Cmd) {
 	case one.enabled():
 		return t.openConfig(name), requestExtension(name, "extension_disable")
 	}
-	return t.startExtension(one)
+	return t.startExtension(one, "")
 }
 
 func (t TUI) runExtensionPick(pick ExtensionPick) (TUI, tea.Cmd) {
 	if pick.action == "extension_disable" {
 		return t.openConfig(pick.name), requestExtension(pick.name, pick.action)
 	}
-	return t.startExtension(findExtension(pick.name))
+	return t.startExtension(findExtension(pick.name), "")
 }
 
-func (t TUI) startExtension(one extensionItem) (TUI, tea.Cmd) {
+func (t TUI) startExtension(one extensionItem, password string) (TUI, tea.Cmd) {
 	t = t.withExtension(one.name, install.State{Supported: true, Busy: true})
-	return t.openExtension(one), requestExtension(one.name, "extension_enable")
+	return t.openExtension(one), enableExtension(one.name, password)
+}
+
+func (t TUI) askExtensionPassword(msg ExtensionLoaded) (TUI, tea.Cmd) {
+	one := findExtension(msg.name)
+	t = t.withExtension(msg.name, install.State{Supported: true})
+	if t.popup == nil || t.popup.title != one.title {
+		return t, notice(msgWarn(one.title+": needs your system password to install Homebrew; enable it again in /config") + "\n")
+	}
+	content := "Homebrew is not installed. Enter your system password to install it."
+	if msg.err != nil {
+		content = msg.err.Error()
+	}
+	return t.openInput("System password:", content, "", inputSecret, func(t TUI, value string) (tea.Model, tea.Cmd) {
+		if value == "" {
+			return t.openConfig(one.name), nil
+		}
+		return t.startExtension(one, value)
+	})
 }
 
 func (t TUI) openExtension(one extensionItem) TUI {
@@ -184,6 +218,9 @@ func grantHint(command string) string {
 func (t TUI) runExtensionLoaded(msg ExtensionLoaded) (TUI, tea.Cmd) {
 	if msg.poll {
 		t = t.withExtensionPolling(msg.name, false)
+	}
+	if msg.needPassword {
+		return t.askExtensionPassword(msg)
 	}
 	before, state := t.extensions[msg.name], msg.state
 	if msg.err != nil {

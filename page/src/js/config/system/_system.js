@@ -214,10 +214,12 @@ async function saveSystemSelect(name, value) {
   if (!request) {
     return;
   }
-  const ok = await postSystem(request[0], request[1]);
-  if (ok && EXTENSIONS[name] && value === "enabled") {
-    openExtensionPopup(name);
+  if (EXTENSIONS[name] && value === "enabled") {
+    await enableExtension(name, "");
+    refreshSystem();
+    return;
   }
+  const ok = await postSystem(request[0], request[1]);
   if (ok && name === "replyLang") {
     window.location.reload();
     return;

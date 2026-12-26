@@ -74,6 +74,7 @@ type BackgroundJob struct {
 	ParentTask string           `json:"parent_task"`
 	Group      string           `json:"group,omitempty"`
 	WorkDir    string           `json:"work_dir,omitempty"`
+	Origin     string           `json:"origin,omitempty"`
 	WindowHash string           `json:"window_hash,omitempty"`
 	AllowAll   bool             `json:"allow_all,omitempty"`
 	Objective  string           `json:"objective,omitempty"`
@@ -122,7 +123,7 @@ func parentJobs(sessionID, parentTask string) []BackgroundJob {
 	return list
 }
 
-func addLeg(sessionID, parentTask, group, workDir, windowHash string, goal BackgroundGoal, id, description string) (string, error) {
+func addLeg(sessionID, parentTask, group, workDir, origin, windowHash string, goal BackgroundGoal, id, description string) (string, error) {
 	jobMu.Lock()
 	defer jobMu.Unlock()
 
@@ -138,6 +139,7 @@ func addLeg(sessionID, parentTask, group, workDir, windowHash string, goal Backg
 			ParentTask: parentTask,
 			Group:      group,
 			WorkDir:    workDir,
+			Origin:     origin,
 			WindowHash: windowHash,
 			AllowAll:   LoadPendingAllowAll(sessionID, parentTask),
 		}

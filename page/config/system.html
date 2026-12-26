@@ -145,6 +145,31 @@
                 <option :for="o in adminOptions" :key="o.value" :value="{{o.value}}">{{ o.label }}</option>
               </select>
             </div>
+            <strong :if="extensionShow == true" class="group">{{ i18n.title_third_party_extension }}</strong>
+            <div :if="computerSupported == true" class="card">
+              <div class="label">
+                <strong>{{ i18n.title_computer_use }}</strong>
+                <p>{{ i18n.hint_computer_use_prefix }}<a href="https://cua.ai/cua-driver" target="_blank" rel="noreferrer">CuaDriver</a>{{ i18n.hint_computer_use_suffix }}</p>
+                <a :if="computerFailed == true" class="failed" data-name="computerUse" @click="extension_progress">{{ i18n.text_failed }}</a>
+              </div>
+              <button :if="computerBusy == true" type="button" class="state" data-name="computerUse" @click="extension_progress">{{ i18n.label_computer_use_busy }}</button>
+              <select :else id="security-computer-use" data-bind="computerUse" @change="system_select">
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+              </select>
+            </div>
+            <div :if="ghidraSupported == true" class="card">
+              <div class="label">
+                <strong>{{ i18n.title_app_decompiler }}</strong>
+                <p>{{ i18n.hint_ghidra_prefix }}<a href="https://github.com/nationalsecurityagency/ghidra" target="_blank" rel="noreferrer">Ghidra</a>{{ i18n.hint_ghidra_suffix }}</p>
+                <a :if="ghidraFailed == true" class="failed" data-name="ghidra" @click="extension_progress">{{ i18n.text_failed }}</a>
+              </div>
+              <button :if="ghidraBusy == true" type="button" class="state" data-name="ghidra" @click="extension_progress">{{ i18n.label_computer_use_busy }}</button>
+              <select :else id="extension-ghidra" data-bind="ghidra" @change="system_select">
+                <option value="disabled">{{ i18n.text_disabled }}</option>
+                <option value="enabled">{{ i18n.text_enabled }}</option>
+              </select>
+            </div>
             <strong class="group">{{ i18n.text_system }}</strong>
             <div class="card">
               <div class="label">
@@ -217,26 +242,25 @@
                 <option value="enabled">{{ i18n.text_enabled }}</option>
               </select>
             </div>
-            <div :if="computerSupported == true" class="card">
+            <div :if="lanEnabled == true" class="card">
               <div class="label">
-                <strong>{{ i18n.title_computer_use }}</strong>
-                <p>{{ i18n.hint_computer_use_prefix }}<a href="https://cua.ai/cua-driver" target="_blank" rel="noreferrer">CuaDriver</a>{{ i18n.hint_computer_use_suffix }}</p>
+                <strong>{{ i18n.title_lan_allowlist }}</strong>
+                <p>{{ i18n.hint_lan_allowlist }}</p>
               </div>
-              <span :if="computerBusy == true">{{ i18n.label_computer_use_busy }}</span>
-              <select :else id="security-computer-use" data-bind="computerUse" @change="system_select">
-                <option value="disabled">{{ i18n.text_disabled }}</option>
-                <option value="enabled">{{ i18n.text_enabled }}</option>
-              </select>
+              <div class="row">
+                <input id="security-lan-allowlist" type="text" placeholder="192.168.1.20, 192.168.2.0/24" :value="{{lanAllowlist}}" :model="lanAllowlist" @keydown="lan_allowlist_keydown" />
+                <button type="button" class="submit" @click="lan_allowlist">{{ i18n.text_save }}</button>
+              </div>
             </div>
             <strong class="group">{{ i18n.text_other }}</strong>
             <div class="card">
               <div class="label">
                 <strong>{{ i18n.text_license }}</strong>
-                <p>&copy; 2026<a href="https://pardn.io/" target="_blank" rel="noreferrer">Pardn Chiu</a>· AGPL-3.0 · {{ i18n.link_no_warranty }}</p>
+                <p>{{ i18n.hint_license_prefix }}<a href="https://pardn.io/" target="_blank" rel="noreferrer">{{ i18n.label_author }}</a>{{ i18n.hint_license_suffix }}</p>
                 <a href="https://github.com/pardnchiu/Agenvoy" target="_blank" rel="noreferrer">{{ i18n.text_source }}</a>
               </div>
               <div class="row">
-                <span>AGPL-3.0</span>
+                <span>&copy; 2026 Pardn Chiu</span>
                 <a class="submit" href="https://agenvoy.com/docs/license" target="_blank" rel="noreferrer">{{ i18n.text_open }}</a>
               </div>
             </div>

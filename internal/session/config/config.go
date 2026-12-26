@@ -32,6 +32,8 @@ type Config struct {
 	CommandNetOff    bool              `json:"command_network_disabled"`
 	HookNetOff       bool              `json:"hook_network_disabled"`
 	LANAccess        bool              `json:"lan_access_enabled"`
+	LANAllowlist     []string          `json:"lan_allowlist"`
+	GhidraOn         bool              `json:"ghidra_enabled"`
 	SkillSourceOff   []string          `json:"skill_source_disabled"`
 	ModelTag         map[string]string `json:"model_tag"`
 }

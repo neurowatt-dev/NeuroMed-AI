@@ -1,0 +1,1 @@
+- 啟用的最後一步失敗（`config.json` 損壞、工具檔只寫一半），工具檔留在 `tools/.system`，顯示停用卻仍可呼叫 → 寫檔或存設定失敗時移除整個工具目錄｜`TestEnableFailureChangesNothing`

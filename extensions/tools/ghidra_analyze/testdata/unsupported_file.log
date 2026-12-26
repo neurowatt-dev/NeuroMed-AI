@@ -1,0 +1,4 @@
+INFO  IMPORTING: file:///tmp/notes.txt (HeadlessAnalyzer)
+INFO  No load spec found for import file: notes.txt (ProgramLoader)
+ERROR The ProgramLoader could not successfully load file:///tmp/notes.txt with the provided import parameters. Please ensure that any specified processor/cspec arguments are compatible with the loader that is used during import and try again. (HeadlessAnalyzer)
+ERROR REPORT: Import failed for file: file:///tmp/notes.txt (HeadlessAnalyzer)

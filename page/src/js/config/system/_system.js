@@ -34,18 +34,6 @@ async function officialGuideConfig() {
   return false;
 }
 
-async function computerUseConfig() {
-  try {
-    const response = await fetch(`${API}/v1/config/computer_use`);
-    if (response.ok) {
-      return (await response.json()) || {};
-    }
-  } catch (err) {
-    console.error("computerUseConfig", err);
-  }
-  return {};
-}
-
 async function securityConfig() {
   try {
     const response = await fetch(`${API}/v1/config/security`);
@@ -89,7 +77,7 @@ async function openOutputDir() {
   }
 }
 
-const SYSTEM_SELECTS = ["startup", "replyLang", "officialGuide", "computerUse", "commandNetwork", "hookNetwork", "lanAccess", "adminChannel"];
+const SYSTEM_SELECTS = ["startup", "replyLang", "officialGuide", "computerUse", "ghidra", "commandNetwork", "hookNetwork", "lanAccess", "adminChannel"];
 
 function systemInitData() {
   return {
@@ -100,9 +88,17 @@ function systemInitData() {
     computerUse: "disabled",
     computerSupported: false,
     computerBusy: false,
+    computerFailed: false,
+    ghidra: "disabled",
+    ghidraSupported: false,
+    ghidraBusy: false,
+    ghidraFailed: false,
+    extensionShow: false,
     commandNetwork: "enabled",
     hookNetwork: "enabled",
     lanAccess: "disabled",
+    lanAllowlist: "",
+    lanEnabled: false,
     outputDir: "",
     outputHint: "~/Downloads",
     telegram: { enabled: false, status: "" },
@@ -138,28 +134,21 @@ async function loadSystemPage() {
   pageApply(systemConfig().then(languageData));
   pageApply(startupConfig().then((on) => ({ startup: flag(on) })));
   pageApply(officialGuideConfig().then((on) => ({ officialGuide: flag(on) })));
-  pageApply(computerUseData());
+  pageApply(extensionData());
   pageApply(
     securityConfig().then((security) => ({
       commandNetwork: flag(security && security.command_network),
       hookNetwork: flag(security && security.hook_network),
       lanAccess: flag(security && security.lan_access),
       lanAvailable: Boolean(security && security.lan_available),
+      lanAllowlist: ((security && security.lan_allowlist) || []).join(", "),
+      lanEnabled: Boolean(security && security.lan_access),
     })),
   );
   pageApply(outputDirConfig().then((dir) => ({ outputDir: dir.output_dir || "", outputHint: dir.resolved || "~/Downloads" })));
   pageApply(channelData());
   pageApply(updateData());
   return {};
-}
-
-async function computerUseData() {
-  const detail = await computerUseConfig();
-  return {
-    computerUse: flag(detail.enabled === true),
-    computerSupported: detail.supported === true,
-    computerBusy: detail.busy === true,
-  };
 }
 
 function languageData(config) {
@@ -208,14 +197,15 @@ async function postSystem(path, body) {
 }
 
 async function saveSystemSelect(name, value) {
-  if (name === "lanAccess" && value === "enabled" && !confirm(i18n("confirm_lan_access"))) {
-    syncSystemSelects();
+  if (name === "lanAccess" && value === "enabled") {
+    openLanPopup();
     return;
   }
   const request = {
     startup: ["/v1/config/startup", { enable: value === "enabled" }],
     officialGuide: ["/v1/config/official_guide", { enable: value === "enabled" }],
-    computerUse: ["/v1/config/computer_use", { enable: value === "enabled" }],
+    computerUse: [EXTENSIONS.computerUse.path, { enable: value === "enabled" }],
+    ghidra: [EXTENSIONS.ghidra.path, { enable: value === "enabled" }],
     commandNetwork: ["/v1/config/security", { command_network: value === "enabled" }],
     hookNetwork: ["/v1/config/security", { hook_network: value === "enabled" }],
     lanAccess: ["/v1/config/security", { lan_access: value === "enabled" }],
@@ -224,10 +214,10 @@ async function saveSystemSelect(name, value) {
   if (!request) {
     return;
   }
-  if (name === "computerUse") {
-    pageApp.data.computerBusy = true;
-  }
   const ok = await postSystem(request[0], request[1]);
+  if (ok && EXTENSIONS[name] && value === "enabled") {
+    openExtensionPopup(name);
+  }
   if (ok && name === "replyLang") {
     window.location.reload();
     return;
@@ -238,6 +228,68 @@ async function saveSystemSelect(name, value) {
 async function saveSystemOutput() {
   await postSystem("/v1/config/output_dir", { output_dir: pageApp.data.outputDir.trim() });
   refreshSystem();
+}
+
+function splitLanAllowlist(text) {
+  return text.split(/[\s,;，、]+/).filter(Boolean);
+}
+
+async function saveLanAllowlist() {
+  if (await postSystem("/v1/config/security", { lan_allowlist: splitLanAllowlist(pageApp.data.lanAllowlist) })) {
+    refreshSystem();
+  }
+}
+
+function openLanPopup() {
+  $("#lan-popup")?.remove();
+
+  const field = _("input.code", {
+    type: "text",
+    autocomplete: "off",
+    spellcheck: "false",
+    placeholder: "192.168.1.20, 192.168.2.0/24",
+  });
+  field.value = pageApp.data.lanAllowlist;
+  const cancel = _("button", { type: "button" }, i18n("text_cancel"));
+  const enable = _("button.submit", { type: "button" }, i18n("text_enable"));
+  const root = _("div.popup", [
+    _("div.panel", [
+      _("strong", i18n("title_lan_allowlist")),
+      _("p", i18n("hint_lan_access")),
+      _("p", i18n("hint_lan_allowlist")),
+      field,
+      _("footer", [cancel, enable]),
+    ]),
+  ]);
+  root.id = "lan-popup";
+
+  const close = () => {
+    root.remove();
+    syncSystemSelects();
+  };
+  const submit = async () => {
+    enable.disabled = true;
+    const ok = await postSystem("/v1/config/security", { lan_access: true, lan_allowlist: splitLanAllowlist(field.value) });
+    enable.disabled = false;
+    if (ok) {
+      root.remove();
+      refreshSystem();
+    }
+  };
+  cancel.addEventListener("click", close);
+  enable.addEventListener("click", submit);
+  field.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  });
+  root.addEventListener("click", (e) => {
+    if (e.target === root) close();
+  });
+
+  document.body.appendChild(root);
+  field.focus();
 }
 
 async function runSystemUpdate() {

@@ -1,0 +1,1 @@
+[Not found] ghidra: no install with a decompiler for this platform; turn App decompiler off and on again in /config, or WebUI Config → System → App decompiler. Own installs: set GHIDRA_INSTALL_DIR and JAVA_HOME, and build the natives when the release lacks them (official zips have none for macOS and Linux arm64)

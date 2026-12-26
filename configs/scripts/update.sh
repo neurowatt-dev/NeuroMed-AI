@@ -307,9 +307,9 @@ verify_checksum() {
 }
 
 download_release() {
-  local platform="$1" tag="$2"
+  local platform="$1" tag="$2" suffix="$3"
   local asset url
-  asset="agen-${tag}-${platform}.tar.gz"
+  asset="agen-${tag}-${platform}${suffix}.tar.gz"
   url="https://github.com/${REPO}/releases/download/${tag}/${asset}"
 
   TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/agenvoy-install.XXXXXX")"
@@ -406,8 +406,8 @@ install_release() {
   # Wipe before copy: cp -R only overwrites same-named entries, so a skill
   # removed or renamed in this release would linger and still be registered
   # by SkillScanner. Only .system and vendor are touched; sibling user skills survive.
-  # tools/.system stays empty because the default api tools live in
-  # extensions/apis, which is go:embed'd into the binary.
+  # tools/.system is refilled by the daemon at start from tools go:embed'd
+  # into the binary, for the ones enabled in /config.
   log "Installing bundled skills to ${SKILLS_DIR}"
   rm -rf "$SKILLS_DIR" "$TOOLS_DIR" "$VENDOR_DIR"
   mkdir -p "$SKILLS_DIR" "$TOOLS_DIR"
@@ -464,8 +464,13 @@ main() {
   require_cmd uname
   require_cmd curl
 
+  local suffix=""
+  if [ "${1:-}" = "--lan" ]; then
+    suffix="-lan"
+  fi
+
   local platform; platform="$(detect_platform)"
-  log "Platform: $platform"
+  log "Platform: ${platform}${suffix}"
 
   ensure_homebrew_darwin
   detect_pkg_mgr
@@ -474,7 +479,7 @@ main() {
   local tag; tag="$(resolve_tag)"
   log "Latest release: $tag"
 
-  download_release "$platform" "$tag"
+  download_release "$platform" "$tag" "$suffix"
   stop_daemon_and_verify
   install_release
   print_done "$tag"

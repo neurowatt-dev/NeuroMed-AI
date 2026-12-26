@@ -1,0 +1,295 @@
+{
+  "program": {
+    "name": "sample.bin",
+    "path": "/tmp/sample.bin",
+    "format": "Mac OS X Mach-O",
+    "language": "AARCH64:LE:64:AppleSilicon",
+    "processor": "AARCH64",
+    "pointer_size": 64,
+    "endian": "little",
+    "compiler": "unknown",
+    "compiler_spec": "default",
+    "image_base": "100000000",
+    "min_address": "100000000",
+    "max_address": "10000bfff",
+    "md5": "f257d7443f6568a8f99fedf5e34a83b2",
+    "sha256": "5c52ef8874d71d487fb737d7347811a50a8d3c5c5aa613019482757d2e3e901a"
+  },
+  "sections": [
+    {
+      "name": "__TEXT",
+      "start": "100000000",
+      "end": "10000045f",
+      "size": 1120,
+      "perm": "r-x",
+      "initialized": true
+    },
+    {
+      "name": "__text",
+      "start": "100000460",
+      "end": "1000004eb",
+      "size": 140,
+      "perm": "r-x",
+      "initialized": true
+    },
+    {
+      "name": "__stubs",
+      "start": "1000004ec",
+      "end": "1000004f7",
+      "size": 12,
+      "perm": "r-x",
+      "initialized": true
+    },
+    {
+      "name": "__cstring",
+      "start": "1000004f8",
+      "end": "100000527",
+      "size": 48,
+      "perm": "r--",
+      "initialized": true
+    },
+    {
+      "name": "__unwind_info",
+      "start": "100000528",
+      "end": "100003fff",
+      "size": 15064,
+      "perm": "r--",
+      "initialized": true
+    },
+    {
+      "name": "__got",
+      "start": "100004000",
+      "end": "100004007",
+      "size": 8,
+      "perm": "rw-",
+      "initialized": true
+    },
+    {
+      "name": "__DATA_CONST",
+      "start": "100004008",
+      "end": "100007fff",
+      "size": 16376,
+      "perm": "rw-",
+      "initialized": true
+    },
+    {
+      "name": "__LINKEDIT",
+      "start": "100008000",
+      "end": "1000082d7",
+      "size": 728,
+      "perm": "r--",
+      "initialized": true
+    },
+    {
+      "name": "__LINKEDIT",
+      "start": "1000082d8",
+      "end": "10000bfff",
+      "size": 15656,
+      "perm": "r--",
+      "initialized": false
+    }
+  ],
+  "imports": [
+    {
+      "name": "_puts",
+      "library": "/usr/lib/libSystem.B.dylib"
+    }
+  ],
+  "exports": [
+    {
+      "name": "entry",
+      "address": "1000004a8"
+    },
+    {
+      "name": "__mh_execute_header",
+      "address": "100000000"
+    },
+    {
+      "name": "_helper",
+      "address": "100000480"
+    },
+    {
+      "name": "_secret",
+      "address": "100000460"
+    }
+  ],
+  "strings": {
+    "total": 32,
+    "items": [
+      {
+        "address": "100000028",
+        "value": "__PAGEZERO"
+      },
+      {
+        "address": "100000070",
+        "value": "__TEXT"
+      },
+      {
+        "address": "1000000b0",
+        "value": "__text"
+      },
+      {
+        "address": "1000000c0",
+        "value": "__TEXT"
+      },
+      {
+        "address": "100000100",
+        "value": "__stubs"
+      },
+      {
+        "address": "100000110",
+        "value": "__TEXT"
+      },
+      {
+        "address": "100000150",
+        "value": "__cstring"
+      },
+      {
+        "address": "100000160",
+        "value": "__TEXT"
+      },
+      {
+        "address": "1000001a0",
+        "value": "__unwind_info"
+      },
+      {
+        "address": "1000001b0",
+        "value": "__TEXT"
+      },
+      {
+        "address": "1000001f8",
+        "value": "__DATA_CONST"
+      },
+      {
+        "address": "100000238",
+        "value": "__got"
+      },
+      {
+        "address": "100000248",
+        "value": "__DATA_CONST"
+      },
+      {
+        "address": "100000290",
+        "value": "__LINKEDIT"
+      },
+      {
+        "address": "100000364",
+        "value": "/usr/lib/dyld"
+      },
+      {
+        "address": "1000003f0",
+        "value": "/usr/lib/libSystem.B.dylib"
+      },
+      {
+        "address": "1000004f8",
+        "value": "https://example.com/api"
+      },
+      {
+        "address": "100000510",
+        "value": "/usr/local/lib/sample"
+      },
+      {
+        "address": "100008055",
+        "value": "_puts"
+      },
+      {
+        "address": "100008062",
+        "value": "_"
+      },
+      {
+        "address": "10000807e",
+        "value": "_mh_execute_header"
+      },
+      {
+        "address": "100008092",
+        "value": "helper"
+      },
+      {
+        "address": "10000809a",
+        "value": "main"
+      },
+      {
+        "address": "1000080a0",
+        "value": "secret"
+      },
+      {
+        "address": "10000810a",
+        "value": "__mh_execute_header"
+      },
+      {
+        "address": "10000811e",
+        "value": "_helper"
+      },
+      {
+        "address": "100008126",
+        "value": "_main"
+      },
+      {
+        "address": "10000812c",
+        "value": "_secret"
+      },
+      {
+        "address": "100008134",
+        "value": "_puts"
+      },
+      {
+        "address": "1000081ac",
+        "value": "sample.bin"
+      }
+    ]
+  },
+  "functions": [
+    {
+      "name": "_secret",
+      "address": "100000460",
+      "size": 32,
+      "thunk": false,
+      "callers": 1,
+      "callees": 0
+    },
+    {
+      "name": "_helper",
+      "address": "100000480",
+      "size": 40,
+      "thunk": false,
+      "callers": 1,
+      "callees": 1
+    },
+    {
+      "name": "entry",
+      "address": "1000004a8",
+      "size": 68,
+      "thunk": false,
+      "callers": 0,
+      "callees": 2
+    },
+    {
+      "name": "_puts",
+      "address": "1000004ec",
+      "size": 12,
+      "thunk": true,
+      "callers": 1,
+      "callees": 0
+    }
+  ],
+  "decompiled": {
+    "items": [
+      {
+        "name": "entry",
+        "address": "1000004a8",
+        "code": "\nvoid entry(undefined4 param_1)\n\n{\n  _puts(\"https://example.com/api\");\n  _puts(\"/usr/local/lib/sample\");\n  _helper(param_1);\n  return;\n}\n\n"
+      },
+      {
+        "name": "_helper",
+        "address": "100000480",
+        "code": "\nint _helper(undefined4 param_1)\n\n{\n  int iVar1;\n  \n  iVar1 = _secret(param_1);\n  return iVar1 + -3;\n}\n\n"
+      },
+      {
+        "name": "_secret",
+        "address": "100000460",
+        "code": "\nint _secret(int param_1)\n\n{\n  return param_1 * 0x2a + 7;\n}\n\n"
+      }
+    ],
+    "unmatched": []
+  }
+}

@@ -50,6 +50,7 @@ func (s *Server) watch(ctx context.Context) {
 	dirs := []string{
 		filesystem.ScriptToolsDir,
 		filesystem.ExtensionScriptToolsDir,
+		filesystem.SystemScriptToolsDir,
 	}
 	for _, dir := range dirs {
 		addWatch(watcher, dir)

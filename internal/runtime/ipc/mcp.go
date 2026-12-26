@@ -2,10 +2,13 @@ package ipc
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
+	"github.com/pardnchiu/agenvoy/internal/runtime/extension"
+	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 )
 
@@ -31,6 +34,15 @@ func (c *conn) mcp(ctx context.Context, f Frame) {
 		result.MCP.Tools, err = m.Tools(opCtx, f.MCP.Server)
 	case "disconnect":
 		m.Disconnect(f.MCP.Server)
+	case "extension", "extension_enable", "extension_disable":
+		if f.MCP.Action != "extension" {
+			enable := f.MCP.Action == "extension_enable"
+			if err = extension.Set(f.MCP.Server, enable); enable && errors.Is(err, install.ErrBusy) {
+				err = nil
+			}
+		}
+		state := extension.Status(f.MCP.Server)
+		result.MCP.Extension = &state
 	default:
 		err = msg.New(msg.Invalid, "mcp action", "unknown %q", f.MCP.Action)
 	}

@@ -2,8 +2,6 @@ package mcp
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -15,10 +13,10 @@ import (
 
 	go_pkg_filesystem "github.com/pardnchiu/go-pkg/filesystem"
 	go_pkg_filesystem_reader "github.com/pardnchiu/go-pkg/filesystem/reader"
-	go_pkg_http "github.com/pardnchiu/go-pkg/http"
 	"github.com/pardnchiu/go-pkg/utils/msg"
 
 	"github.com/pardnchiu/agenvoy/configs"
+	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 )
 
 const (
@@ -82,6 +80,7 @@ func installCuaDriver(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	computerUse.SetStep(install.STEP_INSTALL, "")
 	tmp, err := os.MkdirTemp("", "cua-driver-*")
 	if err != nil {
 		return msg.Wrap(msg.Internal, "os: MkdirTemp", "", err)
@@ -100,15 +99,11 @@ func installCuaDriver(ctx context.Context) error {
 }
 
 func downloadVerified(ctx context.Context, url, want string) (string, error) {
-	body, _, err := go_pkg_http.GET[string](ctx, nil, url, map[string]string{"User-Agent": configs.APP_NAME})
-	if err != nil {
-		return "", msg.Wrap(msg.Unavailable, "go_pkg_http: GET", url, err)
+	var buf strings.Builder
+	if err := computerUse.Download(ctx, url, want, &buf); err != nil {
+		return "", err
 	}
-	sum := sha256.Sum256([]byte(body))
-	if got := hex.EncodeToString(sum[:]); got != want {
-		return "", msg.New(msg.Upstream, "download "+url, "sha256 mismatch: want %q, got %q", want, got)
-	}
-	return body, nil
+	return buf.String(), nil
 }
 
 func installCuaDriverApp(ctx context.Context, archive, tmp, stage, link string) error {
@@ -186,7 +181,9 @@ func replaceLink(target, link string) error {
 }
 
 func runInstall(ctx context.Context, name string, args ...string) error {
+	computerUse.Add("$ " + filepath.Base(name) + " " + strings.Join(args, " "))
 	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+	computerUse.Add(string(out))
 	if err != nil {
 		return msg.New(msg.Internal, "cua-driver install", "%s: %v: %s", filepath.Base(name), err, strings.TrimSpace(string(out)))
 	}

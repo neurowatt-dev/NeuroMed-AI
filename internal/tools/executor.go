@@ -27,10 +27,9 @@ func NewExecutor(workPath, sessionID string, scanner *runtime.SkillScanner) (*to
 
 	warnLegacyAPITools()
 
-	scriptToolbox := runtimetooladapter.New(configs.SCRIPT_TOOL_PREFIX)
-	if err := scriptToolbox.Scan(filesystem.ScriptToolsDir); err != nil {
-		slog.Warn("runtimetooladapter.Translator.Scan",
-			slog.String("dir", filesystem.ScriptToolsDir),
+	scriptToolbox, err := runtimetooladapter.Scripts()
+	if err != nil {
+		slog.Warn("runtimetooladapter.Scripts",
 			slog.String("error", err.Error()))
 	}
 

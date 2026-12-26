@@ -160,11 +160,11 @@ func ResolveToolConfirm() gin.HandlerFunc {
 		verified := false
 
 		if approve && len(restricted) > 0 {
+			verify := sudo.Verify
 			if !internalutils.IsLoopback(c.Request.RemoteAddr) {
-				c.JSON(http.StatusForbidden, gin.H{"error": "restricted approvals must come from this machine"})
-				return
+				verify = sudo.VerifyRemote
 			}
-			if err := sudo.Verify(c.Request.Context(), body.Password); err != nil {
+			if err := verify(c.Request.Context(), body.Password); err != nil {
 				c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error(), "restricted": restricted})
 				return
 			}

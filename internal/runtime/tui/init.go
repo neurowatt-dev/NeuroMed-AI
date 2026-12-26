@@ -24,7 +24,7 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/runtime"
 	"github.com/pardnchiu/agenvoy/internal/runtime/chatbot/discord"
 	"github.com/pardnchiu/agenvoy/internal/runtime/chatbot/telegram"
-	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
+	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	configbot "github.com/pardnchiu/agenvoy/internal/session/config/bot"
 	"github.com/pardnchiu/agenvoy/internal/tools/interactive"
@@ -42,8 +42,8 @@ const (
 )
 
 type TUI struct {
-	computerUse        mcp.ComputerUseState
-	computerUsePolling bool
+	extensions       map[string]install.State
+	extensionPolling map[string]bool
 
 	bashMode bool
 	ctx      context.Context

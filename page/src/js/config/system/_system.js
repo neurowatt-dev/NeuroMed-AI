@@ -34,18 +34,6 @@ async function officialGuideConfig() {
   return false;
 }
 
-async function computerUseConfig() {
-  try {
-    const response = await fetch(`${API}/v1/config/computer_use`);
-    if (response.ok) {
-      return (await response.json()) || {};
-    }
-  } catch (err) {
-    console.error("computerUseConfig", err);
-  }
-  return {};
-}
-
 async function securityConfig() {
   try {
     const response = await fetch(`${API}/v1/config/security`);
@@ -101,6 +89,7 @@ function systemInitData() {
     computerSupported: false,
     computerBusy: false,
     computerFailed: false,
+    extensionShow: false,
     commandNetwork: "enabled",
     hookNetwork: "enabled",
     lanAccess: "disabled",
@@ -141,7 +130,7 @@ async function loadSystemPage() {
   pageApply(systemConfig().then(languageData));
   pageApply(startupConfig().then((on) => ({ startup: flag(on) })));
   pageApply(officialGuideConfig().then((on) => ({ officialGuide: flag(on) })));
-  pageApply(computerUseData());
+  pageApply(extensionData());
   pageApply(
     securityConfig().then((security) => ({
       commandNetwork: flag(security && security.command_network),
@@ -156,14 +145,6 @@ async function loadSystemPage() {
   pageApply(channelData());
   pageApply(updateData());
   return {};
-}
-
-async function computerUseData() {
-  const detail = await computerUseConfig();
-  if (detail.busy === true) {
-    watchComputerUse();
-  }
-  return computerUseFields(detail);
 }
 
 function languageData(config) {
@@ -219,7 +200,7 @@ async function saveSystemSelect(name, value) {
   const request = {
     startup: ["/v1/config/startup", { enable: value === "enabled" }],
     officialGuide: ["/v1/config/official_guide", { enable: value === "enabled" }],
-    computerUse: ["/v1/config/computer_use", { enable: value === "enabled" }],
+    computerUse: [EXTENSIONS.computerUse.path, { enable: value === "enabled" }],
     commandNetwork: ["/v1/config/security", { command_network: value === "enabled" }],
     hookNetwork: ["/v1/config/security", { hook_network: value === "enabled" }],
     lanAccess: ["/v1/config/security", { lan_access: value === "enabled" }],
@@ -229,8 +210,8 @@ async function saveSystemSelect(name, value) {
     return;
   }
   const ok = await postSystem(request[0], request[1]);
-  if (ok && name === "computerUse" && value === "enabled") {
-    openComputerPopup();
+  if (ok && EXTENSIONS[name] && value === "enabled") {
+    openExtensionPopup(name);
   }
   if (ok && name === "replyLang") {
     window.location.reload();

@@ -39,8 +39,8 @@ document.addEventListener("DOMContentLoaded", function () {
           saveLanAllowlist();
         }
       },
-      computer_progress: function () {
-        openComputerPopup();
+      extension_progress: function () {
+        openExtensionPopup(this.dataset.name);
       },
       system_output_open: function () {
         openOutputDir();

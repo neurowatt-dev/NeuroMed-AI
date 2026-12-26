@@ -13,7 +13,8 @@ import (
 	"github.com/pardnchiu/agenvoy/internal/agents"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
-	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
+	"github.com/pardnchiu/agenvoy/internal/runtime/extension"
+	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/startup"
 )
@@ -48,8 +49,8 @@ func GetConfig() gin.HandlerFunc {
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{"enabled": cfg.OfficialGuideOn})
-		case "computer_use":
-			c.JSON(http.StatusOK, mcp.ComputerUseStatus())
+		case extension.COMPUTER_USE:
+			c.JSON(http.StatusOK, extension.Status(c.Param("target")))
 		case "security":
 			cfg, err := config.Load()
 			if err != nil {
@@ -91,8 +92,8 @@ func SetConfig() gin.HandlerFunc {
 			setOutputDir(c)
 		case "official_guide":
 			setOfficialGuide(c)
-		case "computer_use":
-			setComputerUse(c)
+		case extension.COMPUTER_USE:
+			setExtension(c, c.Param("target"))
 		case "security":
 			setSecurity(c)
 		case "skill_source":
@@ -236,7 +237,7 @@ func setOfficialGuide(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true, "enabled": *body.Enable})
 }
 
-func setComputerUse(c *gin.Context) {
+func setExtension(c *gin.Context, name string) {
 	var body struct {
 		Enable *bool `json:"enable"`
 	}
@@ -248,19 +249,19 @@ func setComputerUse(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "enable", "required").Error()})
 		return
 	}
-	if !mcp.ComputerUseSupported() {
-		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, "computer use", "not supported on this platform").Error()})
+	if !extension.Status(name).Supported {
+		c.JSON(http.StatusBadRequest, gin.H{"error": msg.New(msg.Invalid, name, "not supported on this platform").Error()})
 		return
 	}
-	if err := mcp.SetComputerUse(*body.Enable); err != nil {
+	if err := extension.Set(name, *body.Enable); err != nil {
 		status := http.StatusInternalServerError
-		if errors.Is(err, mcp.ErrComputerUseBusy) {
+		if errors.Is(err, install.ErrBusy) {
 			status = http.StatusConflict
 		}
 		c.JSON(status, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, mcp.ComputerUseStatus())
+	c.JSON(http.StatusOK, extension.Status(name))
 }
 
 func setSkillSource(c *gin.Context) {

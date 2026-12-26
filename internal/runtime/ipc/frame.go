@@ -3,6 +3,7 @@ package ipc
 import (
 	agenttypes "github.com/pardnchiu/agenvoy/internal/agents/types"
 	"github.com/pardnchiu/agenvoy/internal/runtime"
+	"github.com/pardnchiu/agenvoy/internal/runtime/install"
 	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
 )
 
@@ -43,7 +44,7 @@ type MCP struct {
 	Servers []mcp.ServerInfo `json:"servers,omitempty"`
 	Tools   []mcp.Tool       `json:"tools,omitempty"`
 
-	ComputerUse *mcp.ComputerUseState `json:"computer_use,omitempty"`
+	Extension *install.State `json:"extension,omitempty"`
 }
 
 type Ask struct {

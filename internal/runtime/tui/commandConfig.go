@@ -9,7 +9,7 @@ import (
 
 	"github.com/pardnchiu/agenvoy/configs"
 	"github.com/pardnchiu/agenvoy/internal/filesystem"
-	"github.com/pardnchiu/agenvoy/internal/runtime/mcp"
+	"github.com/pardnchiu/agenvoy/internal/runtime/extension"
 	"github.com/pardnchiu/agenvoy/internal/session/config"
 	"github.com/pardnchiu/agenvoy/internal/startup"
 )
@@ -24,7 +24,6 @@ const (
 	configHookNet   = "hook_network"
 	configLAN       = "lan_access"
 	configLANList   = "lan_allowlist"
-	configComputer  = "computer_use"
 )
 
 type ConfigSelect struct {
@@ -38,7 +37,7 @@ type StartupDone struct {
 }
 
 func (t TUI) commandConfig() (TUI, tea.Cmd, bool) {
-	return t.openConfig(""), requestComputerUse("computer_use"), true
+	return t.openConfig(""), loadExtensions(), true
 }
 
 func (t TUI) openConfig(focus string) TUI {
@@ -92,20 +91,13 @@ func (t TUI) openConfig(focus string) TUI {
 		settings = append(settings, lanListValue)
 		values = append(values, configLANList)
 	}
-	if mcp.ComputerUseSupported() {
-		computerValue := hintStyle.Render("disable")
-		enabled := mcp.ComputerUseEnabled()
-		switch {
-		case t.computerUse.Busy:
-			computerValue = warnStyle.Render("installing...  Enter to see progress")
-		case t.computerUse.Error != "":
-			computerValue = errorStyle.Render("failed  Enter to see why")
-		case enabled:
-			computerValue = okayStyle.Render("enable")
+	for _, one := range extensions {
+		if !one.supported() {
+			continue
 		}
-		names = append(names, "Computer use")
-		settings = append(settings, computerValue)
-		values = append(values, configComputer)
+		names = append(names, one.title)
+		settings = append(settings, extensionValue(t.extensions[one.name], one.enabled()))
+		values = append(values, one.name)
 	}
 	options := optionColumn(names, settings)
 
@@ -175,8 +167,8 @@ func (t TUI) runConfigSelect(key string) (TUI, tea.Cmd) {
 		}
 		return t.openLANAllowlist(false)
 
-	case configComputer:
-		return t.selectComputerUse()
+	case extension.COMPUTER_USE:
+		return t.selectExtension(key)
 	}
 	return t, nil
 }

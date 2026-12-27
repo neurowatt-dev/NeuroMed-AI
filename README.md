@@ -25,52 +25,30 @@
 
 ---
 
-## What this branch is
+NeuroMed-AI is a rebranded build of the [`linebot` branch of Agenvoy](https://github.com/pardnchiu/agenvoy/tree/linebot).
 
-This is the `linebot` branch of [Agenvoy](https://github.com/pardnchiu/agenvoy). It carries everything on the upstream `develop` line **plus** a LINE bot runtime (`internal/runtime/line/`): an inbound webhook channel that answers questions, with whitelist + 6-digit verification gating identical to the Telegram / Discord channels.
+## Installation
 
-For the full product overview, feature comparison, install instructions, and tool reference, see the [upstream README on `master`](https://github.com/pardnchiu/agenvoy/blob/master/README.md).
-
-## Why it is never merged back
-
-LINE's messaging platform (as exposed through [pardnchiu/go-bot/line](https://github.com/pardnchiu/go-bot)) has **no interactive UI primitives**. The mainline Agenvoy runtime depends on those primitives for core behaviour:
-
-| Capability the main runtime relies on               | Telegram / Discord | LINE |
-| --------------------------------------------------- | ------------------ | ---- |
-| Inline buttons / select menus / modals              | ✅                 | ❌   |
-| Tool-confirm gate (approve / reject each tool call) | ✅ interactive     | ❌   |
-| `ask_user` (picker / multi-select / masked input)   | ✅                 | ❌   |
-| Live status message edit / delete                   | ✅                 | ❌   |
-| Cross-channel send tools                            | ✅                 | ❌   |
-
-Because LINE can only do **Q&A in always-allow mode** (`AllowAll=true`, no pending listener, no confirm, no `ask_user`), this branch diverges from the mainline interaction model at the runtime level. Folding it into `develop` would mean either degrading the interactive channels to LINE's lowest common denominator or carrying a permanently special-cased path in the shared runtime. Neither is acceptable.
-
-**Policy:** as long as LINE does not support interactive UI, this branch stays a one-way downstream — it pulls the latest upstream changes in via merge, but is **never merged into `develop` or `master`**.
-
-## Staying in sync with upstream
+**macOS / Linux**
 
 ```bash
-git fetch github develop
-git merge github/develop   # resolve conflicts, keep the LINE runtime
+curl -fsSL https://raw.githubusercontent.com/neurowatt-dev/NeuroMed-AI/linebot/static/scripts/install.sh | bash
 ```
 
-The LINE runtime lives in `internal/runtime/line/` and a handful of integration points (`cmd/app/main.go`, `internal/agents/exec/systemPrompt.go`, `internal/filesystem/path.go`, TUI `/line` command). Conflicts during a merge are almost always at these seams; resolve them in favour of preserving the LINE channel.
+**Windows (PowerShell, via WSL)**
 
-## Group / room session naming
+```powershell
+irm https://raw.githubusercontent.com/neurowatt-dev/NeuroMed-AI/linebot/static/scripts/install.ps1 | iex
+```
 
-For LINE **groups**, and multi-person **chat rooms**, every reply requires @-mentioning the bot — unmentioned messages are recorded into session history but not answered.
+**Update**
 
-LINE's API does not expose a room name (`GetGroupSummary` only exists for groups, not rooms), so a chat room's session name has no auto-populated label. Rename it yourself via the TUI's session naming command after the session is created.
+```bash
+curl -fsSL https://raw.githubusercontent.com/neurowatt-dev/NeuroMed-AI/linebot/static/scripts/update.sh -o /tmp/neuromed-update.sh && bash /tmp/neuromed-update.sh
+```
+
+For the LAN build, add `--lan` to the end of the update command. Once installed, run `agen` to start and `agen update` to update.
 
 ## License
 
-This project is dual-licensed.
-
-- **Open source** — [GNU Affero General Public License v3.0](LICENSE). You may use, modify and distribute it, provided derivative works and any network-accessible service built on it are released under the same license, source included.
-- **Commercial** — for use that cannot meet the AGPL-3.0 source-disclosure requirement, a commercial license is available. It covers rights to the software only; any work on the project requested from the developer is quoted and charged separately. See [COMMERCIAL.md](COMMERCIAL.md).
-
-Under section 7(b) of the AGPL-3.0, the **License** and **Source** entries under `Settings > Other` in the web interface must be preserved: they carry the copyright notice, the warranty disclaimer, the license statement, and the corresponding-source link that section 13 requires. They may be relocated or restyled while remaining prominently visible, but not removed or hidden. A commercial license removes this requirement.
-
----
-
-©️ 2026 [邱敬幃 Pardn Chiu](https://www.linkedin.com/in/pardnchiu)
+NeuroMed-AI has no license of its own. The software is [Agenvoy](https://github.com/pardnchiu/agenvoy), © 2026 [邱敬幃 Pardn Chiu](https://www.linkedin.com/in/pardnchiu), and Agenvoy's license applies: [AGPL-3.0](LICENSE), or a [commercial license](COMMERCIAL.md) from the Agenvoy author.

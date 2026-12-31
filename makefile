@@ -1,13 +1,14 @@
 .PHONY: help build app dev stop update test
 
-VERSION := v1.7.4
+VERSION := v1.7.5
+WEBUI_DIR ?= $(CURDIR)/../neuromed-webui
 
 help:
 	@echo "How to use:"
 	@echo "  make build              Build binary and install to ~/.local/bin/agen"
 	@echo "  make build ENABLE_LAN=1 Same, with LAN access compiled in (off by default, unauthenticated API on the LAN)"
 	@echo "  make app                Attach TUI; spawn server daemon (HTTP + Discord + Telegram) if not running"
-	@echo "  make dev                Same as app, but serves page/ from disk so index.html/public edits need no rebuild; LAN access compiled in"
+	@echo "  make dev                Same as app, but serves ../neuromed-webui (WEBUI_DIR) from disk so index.html/public edits need no rebuild; LAN access compiled in"
 	@echo "  make stop               Stop the running server daemon"
 	@echo "  make update             Update agen to the latest release (always overwrite)"
 	@echo "  make test               Run all unit tests"
@@ -28,7 +29,7 @@ app:
 dev:
 	@$(MAKE) stop
 	@$(MAKE) build ENABLE_LAN=1
-	@AGENVOY_PAGE_DIR=$(CURDIR)/page "$$HOME/.local/bin/agen"
+	@AGENVOY_PAGE_DIR=$(WEBUI_DIR) "$$HOME/.local/bin/agen"
 
 stop:
 	go run ./cmd/app/ stop
